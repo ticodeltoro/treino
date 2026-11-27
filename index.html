@@ -207,6 +207,41 @@ body.has-tabs .tabbar{display:flex;}
 .srow .q{color:var(--orange);font-weight:800;text-align:right;font-size:13px;}
 .srow.sel{border-color:var(--teal);}
 .srow.orig{color:var(--teal);font-weight:800;}
+/* v4: lista unica do dia, sem zoom no toque duplo */
+button,input,select,a,summary{touch-action:manipulation;}
+.flist{padding:4px 14px;}
+.fitem{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line);}
+.flist .fitem:first-child{border-top:0;}
+.fmain{flex:1;min-width:0;}
+.fnome{font-size:15px;font-weight:700;line-height:1.3;}
+.fctl{display:flex;gap:8px;margin-top:8px;align-items:center;}
+.fq{width:78px;flex-shrink:0;text-align:center;padding:0 6px;}
+.fsel{flex:1;min-width:0;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel2);color:#fff;font-size:16px;font-family:inherit;padding:0 30px 0 10px;
+  -webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23cdbfe8' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;text-overflow:ellipsis;}
+.fitem.col{flex-direction:column;align-items:stretch;gap:0;}
+.ftopo{display:flex;align-items:baseline;gap:10px;}.ftopo .fnome{flex:1;min-width:0;}
+.fitem.col .fctl .fun{flex:1;}
+.fun{font-size:14px;font-weight:700;color:var(--muted);}
+.fk{font-family:'Anton',Impact,sans-serif;font-size:19px;color:var(--orange);white-space:nowrap;text-align:right;min-width:62px;}
+.src{font-size:12px;font-weight:600;color:var(--muted);}
+.ruim{color:#ff8a95 !important;}
+.num-in.ok{border-color:#46d97b;} .num-in.ruim{border-color:#ff5d6c;color:#fff !important;}
+.meta-bar{height:16px;margin:10px 0 6px;}
+.undo{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 14px;margin-bottom:10px;font-size:14px;font-weight:600;}
+#dietaAdd{margin-top:4px;}
+.row2.fino{flex-wrap:nowrap;align-items:center;}
+.dig{display:flex;align-items:center;gap:6px;flex:1.2;min-width:0;}
+.dig .num-in{text-align:center;padding:0 6px;}
+.dig span{font-size:14px;font-weight:800;color:var(--muted);}
+.item.alt{border-top:1px dashed var(--line);}
+.item .item-main .ou{margin-right:4px;}
+details.nbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:0 14px;margin-bottom:12px;}
+details.nbox summary{min-height:52px;display:flex;align-items:center;font-weight:800;font-size:15px;cursor:pointer;list-style:none;}
+details.nbox summary::-webkit-details-marker{display:none;}
+details.nbox summary::after{content:'›';margin-left:auto;font-size:22px;color:var(--muted);transition:transform .2s;}
+details.nbox[open] summary::after{transform:rotate(90deg);}
+details.nbox[open]{padding-bottom:10px;}
+.tab{font-size:10px;letter-spacing:.4px;}
 </style>
 </head>
 <body>
@@ -258,26 +293,27 @@ body.has-tabs .tabbar{display:flex;}
     <button class="btn btn-primary" onclick="goHome()">Voltar aos treinos</button>
   </div>
 
-  <!-- DIETA -->
+  <!-- DIETA: lista unica do dia -->
   <div class="screen" id="screen-dieta">
-    <div class="hero-slot" data-titulo="Dieta" data-tag="Plano alimentar"></div>
+    <div class="hero-slot" data-titulo="Dieta" data-tag="Calorias do dia"></div>
     <div id="dietaNav"></div>
-    <div class="topbar"><span class="badge-top" id="dietaBadge">—</span></div>
-    <div class="prog" id="dietaProg">
-      <div class="lbl"><span id="progLbl">Hoje</span><span id="progTxt">0 de 0</span></div>
-      <div class="bar"><i id="progBar"></i></div>
-    </div>
+    <section class="card" id="dietaMeta"></section>
     <div id="dietaBody"></div>
-    <div id="extrasBox"></div>
-    <p class="subtle" id="kcalNota" style="text-align:center;">kcal são estimativas por porção do grupo (a nutricionista não informou calorias no plano). Servem de referência, não de meta.</p>
-    <div id="dietaHist"></div>
-    <p class="status" id="dietaMsg" role="status" aria-live="polite"></p>
+    <button class="btn btn-primary" id="dietaAdd" onclick="abrirX()">+ Adicionar alimento</button>
+    <div id="dietaHist" style="margin-top:16px;"></div>
   </div>
 
   <!-- ROTINA -->
   <div class="screen" id="screen-rotina">
-    <div class="hero-slot" data-titulo="Rotina" data-tag="Peso · água · balanço"></div>
+    <div class="hero-slot" data-titulo="Rotina" data-tag="Peso · água · calorias"></div>
     <div id="rotBody"></div>
+  </div>
+
+  <!-- NUTRICIONISTA: plano original, so consulta -->
+  <div class="screen" id="screen-nutri">
+    <div class="hero-slot" data-titulo="Nutricionista" data-tag="Plano original · só consulta"></div>
+    <div id="nutriBody"></div>
+    <p class="status" id="dietaMsg" role="status" aria-live="polite"></p>
   </div>
 
   <!-- RECEITAS: lista -->
@@ -305,30 +341,23 @@ body.has-tabs .tabbar{display:flex;}
   <button class="tab" data-aba="dieta" onclick="abrirAba('dieta')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7a2 2 0 0 0 2 2v9M11 3v7a2 2 0 0 1-2 2M17 3c-2 1.5-3 4-3 7v3h3v8"/></svg>Dieta</button>
   <button class="tab" data-aba="treino" onclick="abrirAba('treino')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12M18 6v12M3 9v6M21 9v6M6 12h12"/></svg>Treino</button>
   <button class="tab" data-aba="receitas" onclick="abrirAba('receitas')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2zM4 5v14M8 7h7"/></svg>Receitas</button>
+  <button class="tab" data-aba="nutri" aria-label="Nutricionista" onclick="abrirAba('nutri')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v3H9zM8 4.5H5V21h14V4.5h-3M8 11h8M8 15h8M8 19h5"/></svg>Nutri</button>
 </nav>
 
-<div class="sheet-bg" id="sheetBg" onclick="fecharSheet()"></div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitulo">
-  <div class="sheet-head">
-    <div><h3 id="sheetTitulo"></h3><div class="subtle" id="sheetSub" style="margin:4px 0 0;"></div></div>
-    <button class="mini-btn" onclick="fecharSheet()" aria-label="Fechar">✕</button>
-  </div>
-  <input class="search" id="sheetBusca" type="search" placeholder="Buscar alimento" autocomplete="off" aria-label="Buscar alimento">
-  <div class="sheet-list" id="sheetLista"></div>
-</div>
 
 <div class="sheet-bg" id="xBg" onclick="fecharX()"></div>
 <div class="sheet" id="xsheet" role="dialog" aria-modal="true" aria-labelledby="xTitulo">
   <div class="sheet-head">
-    <div><h3 id="xTitulo">Fora do plano</h3><div class="subtle" style="margin:4px 0 0;">Toque para somar. kcal são estimativas.</div></div>
+    <div><h3 id="xTitulo">Adicionar alimento</h3><div class="subtle" style="margin:4px 0 0;">Toque no alimento. A quantidade e a unidade você ajusta na lista do dia.</div></div>
     <button class="mini-btn" onclick="fecharX()" aria-label="Fechar">✕</button>
   </div>
-  <input class="search" id="xBusca" type="search" placeholder="Buscar" autocomplete="off" aria-label="Buscar item fora do plano">
+  <input class="search" id="xBusca" type="search" placeholder="Buscar (ex.: arroz, frango)" autocomplete="off" aria-label="Buscar alimento">
   <div class="sheet-list" id="xLista"></div>
+  <div class="sec" style="margin-top:10px;">Não achou? Crie</div>
   <div class="xform">
-    <input class="num-in" id="xNome" type="text" maxlength="40" placeholder="Outro: nome" autocomplete="off" aria-label="Nome do item">
-    <input class="num-in k" id="xKcal" type="text" inputmode="numeric" maxlength="4" placeholder="kcal" autocomplete="off" aria-label="Calorias do item">
-    <button class="mini-btn" id="xAdd">Somar</button>
+    <input class="num-in" id="xNome" type="text" maxlength="40" placeholder="Nome" autocomplete="off" aria-label="Nome do alimento">
+    <input class="num-in k" id="xKcal" type="text" inputmode="numeric" maxlength="4" placeholder="kcal" autocomplete="off" aria-label="Calorias por porção">
+    <button class="mini-btn" id="xAdd">Criar</button>
   </div>
 </div>
 
@@ -378,8 +407,9 @@ const PB = (function () {
     comiHist: {},                 // { 'AAAA-MM-DD': { n, t, k, ke } } itens, total de kcal (plano+extras) e kcal de extras
     extras: { dia: '', lista: [] }, // fora do plano, do dia: [{ n, k, q, f }]
     extrasCat: [],                // atalhos criados por voce: [{ n, k, f }]
-    dias: {},                     // { 'AAAA-MM-DD': { m: {itemId: qtd}, x: [{n,k,q,f}] } } o que comeu em cada dia
-    repouso: 2200,                // kcal de gasto em repouso por dia (voce ajusta)
+    dias: {},                     // { 'AAAA-MM-DD': { m: {itemId: qtd}, x: [], a: [{ n, q, u, f, k, gu }] } } o que comeu em cada dia
+    repouso: 1897,                // taxa metabolica basal, kcal/dia (voce ajusta)
+    basalV: 0,                    // 1 = ja migrou o basal inicial (2200 -> 1897)
     rotina: {},                   // { 'AAAA-MM-DD': { p: peso kg, a: agua ml, au: [ultimos acrescimos], q: kcal queimadas } }
     ts: 0,
   };
@@ -437,7 +467,7 @@ const PB = (function () {
 })();
 
 /* ============ NAVEGACAO ============ */
-const TAB_SCREENS = { 'screen-home':'treino', 'screen-dieta':'dieta', 'screen-receitas':'receitas', 'screen-receita':'receitas', 'screen-rotina':'rotina' };
+const TAB_SCREENS = { 'screen-home':'treino', 'screen-dieta':'dieta', 'screen-receitas':'receitas', 'screen-receita':'receitas', 'screen-rotina':'rotina', 'screen-nutri':'nutri' };
 function showScreen(id){
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
@@ -452,10 +482,11 @@ function showScreen(id){
 }
 function abrirAba(aba){
   diaDieta = diaRot = hojeChave();          // trocar de aba sempre volta para hoje
-  grafAberto = null;
-  if(aba === 'dieta'){ showScreen('screen-dieta'); renderDieta(); scrollParaAgora(); }
+  grafAberto = null; desfazer = null;
+  if(aba === 'dieta'){ showScreen('screen-dieta'); renderDieta(); }
   else if(aba === 'receitas'){ showScreen('screen-receitas'); renderReceitas(); }
   else if(aba === 'rotina'){ showScreen('screen-rotina'); renderRotina(); }
+  else if(aba === 'nutri'){ showScreen('screen-nutri'); renderNutri(); }
   else { goHome(); }
 }
 function goHome(){ pararDescanso(); renderHome(); showScreen('screen-home'); }
@@ -645,83 +676,63 @@ const GRUPO_COR = {
 let DIETA = null, dietaUid = null, dietaCarregando = false, sheetCtx = null, recBusca = '';
 
 function fmtPorcao(p){ return p === 0.5 ? '½ porção' : p === 1 ? '1 porção' : p === 1.5 ? '1½ porção' : String(p).replace('.', ',') + ' porções'; }
-function fmtNum(v){
-  const q = Math.round(v * 4);
-  if(Math.abs(v * 4 - q) > 1e-6) return null;
-  const inteiro = Math.floor(q / 4), r = q % 4, f = ['', '¼', '½', '¾'][r];
-  if(!inteiro) return f || null;
-  return inteiro + (f ? ' ' + f : '');
-}
-const SING = { 'unidades':'unidade','fatias':'fatia','potes':'pote','colheres':'colher','bolas':'bola','copos':'copo','pedaços':'pedaço',
-  'ramos':'ramo','folhas':'folha','tirinhas':'tirinha','médias':'média','médios':'médio','pequenas':'pequena','pequenos':'pequeno',
-  'grandes':'grande','cheias':'cheia','rasas':'rasa','pires':'pires','xícaras':'xícara' };
-function singular(t){ return t.split(' ').map(w => SING[w] || w).join(' '); }
-/* A lista traz 1 porção. Escala só o que dá sem inventar (número + unidade simples); o resto mostra a conta. */
-function escalar(q, p){
-  if(p === 1) return q;
-  const rotulo = p === 0.5 ? 'metade de: ' : (p === 1.5 ? '1½ vez: ' : p + ' vezes: ');
-  if(/\sou\s|\(|\+/i.test(q)) return rotulo + q;
-  const m = q.match(/^(\d+(?:[.,]\d+)?)?\s*([½¼¾])?\s*(.*)$/);
-  if(!m || (!m[1] && !m[2])) return rotulo + q;
-  const base = (m[1] ? parseFloat(m[1].replace(',', '.')) : 0) + ({'½':.5,'¼':.25,'¾':.75}[m[2]] || 0);
-  const total = base * p, nv = fmtNum(total);
-  if(!nv) return rotulo + q;
-  return nv + ' ' + (total < 2 ? singular(m[3]) : m[3]);
-}
 /* As trocas ficam salvas ate voce mudar (valem para todos os dias). */
 function getTrocas(){ const t = PB.get().trocas; return (t && t.m) ? t.m : {}; }
 function setTroca(chave, val){
   const m = Object.assign({}, getTrocas()); if(val) m[chave] = val; else delete m[chave];
   PB.salvar({ trocas: { dia: hojeChave(), m: m } });
 }
-/* O que voce comeu fica por dia: dias[AAAA-MM-DD] = { m: {itemId: quantidade}, x: [extras] } */
+/* O que voce comeu fica por dia: dias[AAAA-MM-DD] = { m: {itemId: qtd} (versao antiga), x: [] (versao antiga), a: [alimentos] } */
 let diaDieta = hojeChave(), diaRot = hojeChave(), rotPeriodo = 14, grafAberto = null;
 function getDia(d){
   const x = (PB.get().dias || {})[d || diaDieta];
-  return (x && x.m && typeof x.m === 'object') ? { m: x.m, x: Array.isArray(x.x) ? x.x : [] } : { m: {}, x: [] };
+  if(!x || typeof x !== 'object') return { m: {}, x: [], a: [] };
+  return { m: (x.m && typeof x.m === 'object') ? x.m : {}, x: Array.isArray(x.x) ? x.x : [], a: Array.isArray(x.a) ? x.a : [] };
 }
-function getComi(d){ return getDia(d).m; }
-function getExtras(d){ return getDia(d).x; }
+function getAl(d){ return getDia(d).a; }
 function kcalExtras(lista){ return lista.reduce((t, x) => t + (Number(x.k) || 0) * (Number(x.q) || 0), 0); }
-function resumoDia(m, lista){
-  let n = 0, t = 0, k = 0;
+function resumoDia(m, lista, al){
+  let k = 0;
   if(DIETA) DIETA.refeicoes.forEach(r => r.slots.forEach((sl, si) => {
-    t++;
-    const q = Number(m[r.id + ':' + si]) || 0;
-    if(q > 0){ n++; const kc = kcalOp(opAtual(r, si).op); if(kc != null) k += kc * q; }
+    const q = Number((m || {})[r.id + ':' + si]) || 0;
+    if(q > 0){ const kc = kcalOp(opAtual(r, si).op); if(kc != null) k += kc * q; }
   }));
-  const ke = kcalExtras(lista || []);
-  return { n: n, t: t, k: Math.round(k + ke), ke: Math.round(ke) };
+  const ke = kcalExtras(lista || []) + kcalLista(al);
+  return { n: (al || []).length, t: 0, k: Math.round(k + ke), ke: Math.round(ke) };
 }
-/* grava o dia (itens + extras) e o resumo numa unica operacao */
+/* grava o dia e o resumo numa unica operacao (passa por PB.salvar) */
 function gravarDia(p, d){
   d = d || diaDieta;
-  const cur = getDia(d), dia = { m: p.m || cur.m, x: p.x || cur.x };
+  const cur = getDia(d), dia = { m: p.m || cur.m, x: p.x || cur.x, a: p.a || cur.a };
   const dias = Object.assign({}, PB.get().dias || {}); dias[d] = dia;
-  const hist = Object.assign({}, PB.get().comiHist || {}); hist[d] = resumoDia(dia.m, dia.x);
+  const hist = Object.assign({}, PB.get().comiHist || {}); hist[d] = resumoDia(dia.m, dia.x, dia.a);
   [dias, hist].forEach(o => { const ch = Object.keys(o).sort(); while(ch.length > 400) delete o[ch.shift()]; });
   PB.salvar({ dias: dias, comiHist: hist });
 }
-function setComi(chave, qtd){
-  const m = Object.assign({}, getComi()); qtd = Math.max(0, Math.min(20, qtd | 0));
-  if(qtd) m[chave] = qtd; else delete m[chave];
-  gravarDia({ m: m });
-}
-function setExtra(nome, kcal, f, delta){
-  const l = getExtras().map(x => Object.assign({}, x)), i = l.findIndex(x => x.n === nome);
-  if(i < 0){ if(delta > 0) l.push({ n: nome, k: kcal, q: delta, f: f ? 1 : 0 }); }
-  else { l[i].q = Math.max(0, Math.min(30, l[i].q + delta)); if(!l[i].q) l.splice(i, 1); }
-  gravarDia({ x: l });
-}
-/* migra o formato antigo (so o dia de hoje) para dias{} */
+/* migracoes: formato antigo -> dias{}; "fora do plano" -> lista unica; basal inicial 2200 -> 1897 */
 function migrarDias(){
-  const e = PB.get(), dias = Object.assign({}, e.dias || {}); let mudou = false;
-  if(e.comi && e.comi.dia && e.comi.m && Object.keys(e.comi.m).length && !dias[e.comi.dia]){ dias[e.comi.dia] = { m: e.comi.m, x: [] }; mudou = true; }
+  const e = PB.get(), dias = Object.assign({}, e.dias || {}), patch = {}; let mudou = false;
+  if(e.comi && e.comi.dia && e.comi.m && Object.keys(e.comi.m).length && !dias[e.comi.dia]){ dias[e.comi.dia] = { m: e.comi.m, x: [], a: [] }; mudou = true; }
   if(e.extras && e.extras.dia && Array.isArray(e.extras.lista) && e.extras.lista.length){
-    const d = e.extras.dia; dias[d] = dias[d] || { m: {}, x: [] };
-    if(!dias[d].x.length){ dias[d].x = e.extras.lista; mudou = true; }
+    const d = e.extras.dia; dias[d] = dias[d] || { m: {}, x: [], a: [] };
+    if(!(dias[d].x || []).length){ dias[d] = Object.assign({}, dias[d], { x: e.extras.lista }); mudou = true; }
   }
-  if(mudou) PB.salvar({ dias: dias, comi: { dia: '', m: {} }, extras: { dia: '', lista: [] } });
+  Object.keys(dias).forEach(d => {
+    const v = dias[d];
+    if(v && Array.isArray(v.x) && v.x.length){
+      const a = (Array.isArray(v.a) ? v.a : []).concat(v.x.map(x => ({ n: String(x.n || 'Item').slice(0, 60), k: Number(x.k) || 0, u: 'porção', q: Number(x.q) || 1 })));
+      dias[d] = Object.assign({}, v, { a: a, x: [] }); mudou = true;
+    }
+  });
+  if(mudou) Object.assign(patch, { dias: dias, comi: { dia: '', m: {} }, extras: { dia: '', lista: [] } });
+  if(!e.basalV && e.ts){   /* so com dados: num aparelho novo, espera a nuvem */
+    patch.basalV = 1;
+    if(Number(e.repouso) === 2200) patch.repouso = 1897;
+    const rot = Object.assign({}, e.rotina || {});
+    Object.keys(rot).forEach(d => { if(rot[d] && Number(rot[d].r) === 2200) rot[d] = Object.assign({}, rot[d], { r: 1897 }); });
+    patch.rotina = rot;
+  }
+  if(Object.keys(patch).length) PB.salvar(patch);
 }
 
 /* validar / carregar / importar */
@@ -819,19 +830,30 @@ function atualizarTelasDieta(){
   if(a.id === 'screen-dieta') renderDieta();
   if(a.id === 'screen-receitas') renderReceitas();
   if(a.id === 'screen-rotina') renderRotina();
+  if(a.id === 'screen-nutri') renderNutri();
 }
 
-/* tela Dieta */
-function minutos(h){ const p = h.split(':'); return parseInt(p[0], 10) * 60 + parseInt(p[1], 10); }
-function indiceAgora(){ const n = new Date(), ag = n.getHours() * 60 + n.getMinutes(); return DIETA.refeicoes.findIndex(r => minutos(r.hora) + 90 > ag); }
-function scrollParaAgora(){ const a = document.querySelector('#dietaBody .meal.now'); if(a) a.scrollIntoView({ block:'center' }); }
-function chipGrupo(nome, por){
-  const c = el('span', 'gchip'), dot = el('span', 'gdot'); dot.style.background = GRUPO_COR[nome] || '#b4b9c9';
-  c.appendChild(dot); c.appendChild(document.createTextNode((por ? fmtPorcao(por) + ' · ' : '') + nome)); return c;
+/* ============ DIETA: lista unica do dia (sem refeicoes) ============ */
+/* Base de alimentos: kcal por 100 g (ou 100 ml) da tabela TACO 4a ed. (NEPA/Unicamp, 2011).
+   Itens com o:1 nao existem na TACO: valor medio de rotulo. m = medidas caseiras [nome, gramas]. */
+const ALIMENTOS = [{"i":"t3","n":"Arroz branco cozido","k":128,"m":[["colher de sopa",25],["colher de servir",45],["escumadeira",90]]},{"i":"t1","n":"Arroz integral cozido","k":124,"m":[["colher de sopa",20],["colher de servir",45]]},{"i":"t7","n":"Aveia em flocos","k":394,"m":[["colher de sopa",15]]},{"i":"o-barra-de-cereal","n":"Barra de cereal","k":390,"m":[["unidade",25]],"o":1},{"i":"o-barra-de-proteina","n":"Barra de proteína","k":400,"m":[["unidade",50]],"o":1},{"i":"t13","n":"Biscoito cream cracker","k":432,"m":[["unidade",6]]},{"i":"t8","n":"Biscoito maisena","k":443,"m":[["unidade",5]]},{"i":"t9","n":"Biscoito recheado de chocolate","k":472,"m":[["unidade",13]]},{"i":"o-biscoito-de-arroz","n":"Biscoito de arroz","k":380,"m":[["unidade",9]],"o":1},{"i":"t16","n":"Bolo de chocolate (pronto)","k":410,"m":[["fatia",60]]},{"i":"t18","n":"Bolo de milho (pronto)","k":311,"m":[["fatia",60]]},{"i":"t25","n":"Cereal matinal de milho (flocos)","k":365,"m":[["xícara",30]]},{"i":"t533","n":"Cuscuz de milho","k":113,"m":[["colher de sopa",30],["fatia",100]]},{"i":"t121","n":"Farinha de mandioca","k":361,"m":[["colher de sopa",16]]},{"i":"t131","n":"Farofa de mandioca temperada","k":406,"m":[["colher de sopa",15]]},{"i":"t124","n":"Goma de tapioca (fécula de mandioca)","k":331,"m":[["colher de sopa",15]]},{"i":"o-granola","n":"Granola","k":420,"m":[["colher de sopa",10]],"o":1},{"i":"o-macarrao-cozido","n":"Macarrão cozido","k":157,"m":[["pegador",110],["colher de servir",60]],"o":1},{"i":"t39","n":"Macarrão instantâneo (cru)","k":436,"m":[["pacote",80]]},{"i":"t542","n":"Macarrão à bolonhesa","k":120,"m":[["prato",250]]},{"i":"t45","n":"Milho verde em conserva","k":98,"m":[["colher de sopa",24]]},{"i":"t44","n":"Milho verde (espiga)","k":138,"m":[["espiga",100]]},{"i":"t136","n":"Nhoque de batata cozido","k":181,"m":[["colher de servir",60]]},{"i":"t140","n":"Pão de queijo","k":363,"m":[["unidade média",40],["unidade pequena",20]]},{"i":"t52","n":"Pão de forma integral","k":253,"m":[["fatia",25]]},{"i":"o-pao-de-forma-tradicional","n":"Pão de forma tradicional","k":265,"m":[["fatia",25]],"o":1},{"i":"t48","n":"Pão de aveia (forma)","k":343,"m":[["fatia",25]]},{"i":"t53","n":"Pão francês","k":300,"m":[["unidade",50]]},{"i":"o-pao-sirio-integral","n":"Pão sírio integral","k":260,"m":[["unidade pequena",30],["unidade grande",60]],"o":1},{"i":"o-pizza-de-mussarela","n":"Pizza de mussarela","k":255,"m":[["fatia",110]],"o":1},{"i":"t61","n":"Pipoca com óleo","k":448,"m":[["xícara",8],["saco de micro-ondas",100]]},{"i":"t62","n":"Polenta","k":103,"m":[["fatia",70]]},{"i":"o-quinoa-cozida","n":"Quinoa cozida","k":120,"m":[["colher de sopa",20]],"o":1},{"i":"t551","n":"Tapioca com manteiga","k":348,"m":[["unidade",80]]},{"i":"t63","n":"Torrada de pão francês","k":377,"m":[["unidade",10]]},{"i":"o-torrada-integral","n":"Torrada integral","k":390,"m":[["unidade",8]],"o":1},{"i":"t163","n":"Abacate","k":96,"m":[["colher de sopa",30]]},{"i":"t64","n":"Abóbora cabotiá cozida","k":48,"m":[["colher de sopa",30]]},{"i":"t70","n":"Abobrinha cozida","k":15,"m":[["colher de sopa",25]]},{"i":"t75","n":"Agrião","k":17,"m":[["xícara",20]]},{"i":"t78","n":"Alface crespa","k":11,"m":[["folha",10]]},{"i":"t77","n":"Alface americana","k":9,"m":[["folha",15]]},{"i":"t88","n":"Batata-doce cozida","k":77,"m":[["fatia média",45],["unidade média",150]]},{"i":"t91","n":"Batata inglesa cozida","k":52,"m":[["unidade média",140],["colher de sopa",30]]},{"i":"t93","n":"Batata frita","k":267,"m":[["porção pequena",100]]},{"i":"t90","n":"Batata chips (pacote)","k":543,"m":[["pacote pequeno",25]]},{"i":"t86","n":"Mandioquinha cozida","k":80,"m":[["colher de sopa",25]]},{"i":"t95","n":"Berinjela cozida","k":19,"m":[["colher de sopa",25]]},{"i":"t97","n":"Beterraba cozida","k":32,"m":[["colher de sopa",20],["fatia",10]]},{"i":"t98","n":"Beterraba crua ralada","k":49,"m":[["colher de sopa",15]]},{"i":"t100","n":"Brócolis cozido","k":25,"m":[["ramo",20]]},{"i":"t102","n":"Cará cozido","k":78,"m":[["colher de sopa",30]]},{"i":"t107","n":"Cebola crua","k":39,"m":[["colher de sopa",15],["unidade",100]]},{"i":"t109","n":"Cenoura cozida","k":30,"m":[["colher de sopa",25]]},{"i":"t110","n":"Cenoura crua ralada","k":34,"m":[["colher de sopa",12]]},{"i":"t112","n":"Chuchu cozido","k":19,"m":[["colher de sopa",25]]},{"i":"t118","n":"Couve-flor cozida","k":19,"m":[["ramo",20]]},{"i":"t115","n":"Couve manteiga crua","k":27,"m":[["colher de sopa",10]]},{"i":"t116","n":"Couve manteiga refogada","k":90,"m":[["colher de sopa",20]]},{"i":"t120","n":"Espinafre refogado","k":67,"m":[["colher de sopa",25]]},{"i":"t129","n":"Mandioca cozida","k":125,"m":[["pedaço",60],["colher de servir",70]]},{"i":"t132","n":"Mandioca frita","k":300,"m":[["pedaço",30]]},{"i":"t139","n":"Palmito pupunha em conserva","k":29,"m":[["tolete",35]]},{"i":"t142","n":"Pepino","k":10,"m":[["fatia",10]]},{"i":"t149","n":"Repolho cru","k":17,"m":[["colher de sopa",10]]},{"i":"t152","n":"Rúcula","k":13,"m":[["xícara",20]]},{"i":"t154","n":"Seleta de legumes (enlatada)","k":57,"m":[["colher de sopa",25]]},{"i":"t157","n":"Tomate","k":15,"m":[["fatia",15],["unidade",100]]},{"i":"t545","n":"Salada de legumes com maionese","k":96,"m":[["colher de sopa",30]]},{"i":"t164","n":"Abacaxi","k":48,"m":[["fatia",75]]},{"i":"t168","n":"Açaí (polpa pura)","k":58,"m":[["pacote",100]]},{"i":"t167","n":"Açaí com xarope de guaraná","k":110,"m":[["colher de sopa",25],["tigela",300]]},{"i":"t169","n":"Acerola","k":33,"m":[["unidade",12]]},{"i":"t478","n":"Água de coco","k":22,"m":[["copo",200]],"l":1},{"i":"o-ameixa-seca","n":"Ameixa seca","k":240,"m":[["unidade",8]],"o":1},{"i":"t179","n":"Banana nanica","k":92,"m":[["unidade",86]]},{"i":"t182","n":"Banana prata","k":98,"m":[["unidade",70]]},{"i":"t178","n":"Banana maçã","k":87,"m":[["unidade",60]]},{"i":"t189","n":"Caqui","k":71,"m":[["unidade",110]]},{"i":"t200","n":"Goiaba vermelha","k":54,"m":[["unidade",170]]},{"i":"t207","n":"Kiwi","k":51,"m":[["unidade",75]]},{"i":"t214","n":"Laranja pera","k":37,"m":[["unidade",140]]},{"i":"t215","n":"Suco de laranja natural","k":33,"m":[["copo",200]],"l":1},{"i":"t222","n":"Maçã fuji","k":56,"m":[["unidade",130]]},{"i":"t225","n":"Mamão formosa","k":45,"m":[["fatia",170]]},{"i":"t226","n":"Mamão papaia","k":40,"m":[["meia unidade",155]]},{"i":"t231","n":"Manga","k":51,"m":[["unidade pequena",200]]},{"i":"t232","n":"Maracujá (polpa)","k":68,"m":[["unidade",45]]},{"i":"t235","n":"Melancia","k":33,"m":[["fatia",200]]},{"i":"t236","n":"Melão","k":29,"m":[["fatia",90]]},{"i":"t238","n":"Mexerica","k":37,"m":[["unidade",100]]},{"i":"t239","n":"Morango","k":30,"m":[["unidade",12]]},{"i":"t242","n":"Pera","k":61,"m":[["unidade",130]]},{"i":"t244","n":"Pêssego","k":36,"m":[["unidade",90]]},{"i":"o-salada-de-frutas-sem-acucar","n":"Salada de frutas (sem açúcar)","k":60,"m":[["pote de sobremesa",120]],"o":1},{"i":"t251","n":"Tangerina ponkan","k":38,"m":[["unidade",140]]},{"i":"t256","n":"Uva","k":53,"m":[["cacho pequeno",150],["bago",8]]},{"i":"o-uva-passa","n":"Uva passa","k":300,"m":[["colher de sopa",15]],"o":1},{"i":"o-leite-integral","n":"Leite integral","k":61,"m":[["copo",200],["xícara",150]],"l":1,"o":1},{"i":"o-leite-desnatado","n":"Leite desnatado","k":35,"m":[["copo",200],["xícara",150]],"l":1,"o":1},{"i":"t456","n":"Leite em pó desnatado","k":362,"m":[["colher de sopa",10]]},{"i":"t459","n":"Leite em pó integral","k":497,"m":[["colher de sopa",12]]},{"i":"t447","n":"Creme de leite","k":221,"m":[["colher de sopa",15]]},{"i":"t453","n":"Leite condensado","k":313,"m":[["colher de sopa",20]]},{"i":"t449","n":"Iogurte natural desnatado","k":41,"m":[["pote",170]]},{"i":"t448","n":"Iogurte natural integral","k":51,"m":[["pote",170]]},{"i":"t451","n":"Iogurte sabor morango","k":70,"m":[["pote",170]]},{"i":"t460","n":"Leite fermentado","k":70,"m":[["frasco",80]]},{"i":"t461","n":"Queijo minas frescal","k":264,"m":[["fatia",30]]},{"i":"t463","n":"Queijo mussarela","k":330,"m":[["fatia",20]]},{"i":"t464","n":"Queijo parmesão ralado","k":453,"m":[["colher de sopa",6]]},{"i":"t467","n":"Queijo prato","k":360,"m":[["fatia",20]]},{"i":"o-queijo-cottage","n":"Queijo cottage","k":100,"m":[["colher de sopa",25]],"o":1},{"i":"t468","n":"Requeijão cremoso","k":257,"m":[["colher de sopa",20]]},{"i":"o-requeijao-light","n":"Requeijão light","k":185,"m":[["colher de sopa",20]],"o":1},{"i":"t469","n":"Ricota","k":140,"m":[["fatia",30],["colher de sopa",20]]},{"i":"o-whey-protein-isolado","n":"Whey protein isolado","k":370,"m":[["dose (scoop)",30]],"o":1},{"i":"t488","n":"Ovo cozido","k":146,"m":[["unidade",50]]},{"i":"t490","n":"Ovo frito","k":240,"m":[["unidade",50]]},{"i":"t489","n":"Ovo (crepioca, omelete, mexido)","k":143,"m":[["unidade",50]]},{"i":"t486","n":"Clara de ovo cozida","k":59,"m":[["unidade",33]]},{"i":"t485","n":"Ovo de codorna","k":177,"m":[["unidade",10]]},{"i":"t410","n":"Frango, peito grelhado","k":159,"m":[["filé médio",100],["filé grande",150]]},{"i":"t408","n":"Frango, peito cozido/desfiado","k":163,"m":[["colher de sopa",20],["filé médio",100]]},{"i":"t403","n":"Frango assado sem pele","k":187,"m":[["pedaço",100]]},{"i":"t398","n":"Frango, coxa sem pele cozida","k":167,"m":[["unidade",50]]},{"i":"t396","n":"Frango, coxa com pele assada","k":215,"m":[["unidade",70]]},{"i":"t413","n":"Frango, sobrecoxa sem pele assada","k":233,"m":[["unidade",70]]},{"i":"t401","n":"Frango à milanesa","k":221,"m":[["filé",100]]},{"i":"t395","n":"Coração de frango grelhado","k":207,"m":[["unidade",6]]},{"i":"t538","n":"Estrogonofe de frango","k":157,"m":[["colher de sopa",30]]},{"i":"t377","n":"Carne, patinho grelhado","k":219,"m":[["bife",100]]},{"i":"t326","n":"Carne moída (acém) cozida","k":212,"m":[["colher de sopa",25]]},{"i":"t370","n":"Carne, alcatra grelhada","k":241,"m":[["bife",100]]},{"i":"t346","n":"Carne, contrafilé sem gordura grelhado","k":194,"m":[["bife",100]]},{"i":"t344","n":"Carne, contrafilé com gordura grelhado","k":278,"m":[["bife",100]]},{"i":"t358","n":"Carne, filé mignon grelhado","k":220,"m":[["medalhão",100]]},{"i":"t371","n":"Carne, músculo cozido","k":194,"m":[["pedaço",50]]},{"i":"t363","n":"Carne, lagarto cozido","k":222,"m":[["fatia",80]]},{"i":"t368","n":"Carne, maminha grelhada","k":153,"m":[["fatia",80]]},{"i":"t381","n":"Carne, picanha com gordura grelhada","k":289,"m":[["fatia",100]]},{"i":"t383","n":"Carne, picanha sem gordura grelhada","k":238,"m":[["fatia",100]]},{"i":"t347","n":"Carne, costela assada","k":373,"m":[["pedaço",100]]},{"i":"t356","n":"Fígado bovino grelhado","k":225,"m":[["bife",100]]},{"i":"t417","n":"Hambúrguer bovino grelhado","k":210,"m":[["unidade",56]]},{"i":"t331","n":"Almôndega frita","k":272,"m":[["unidade",30]]},{"i":"t537","n":"Estrogonofe de carne","k":173,"m":[["colher de sopa",30]]},{"i":"t432","n":"Porco, lombo assado","k":210,"m":[["fatia",80]]},{"i":"t429","n":"Porco, bisteca grelhada","k":280,"m":[["unidade",100]]},{"i":"t435","n":"Porco, pernil assado","k":262,"m":[["fatia",100]]},{"i":"t420","n":"Linguiça de frango grelhada","k":244,"m":[["gomo",60]]},{"i":"t423","n":"Linguiça de porco grelhada","k":296,"m":[["gomo",75]]},{"i":"t540","n":"Feijoada","k":117,"m":[["concha",120]]},{"i":"t439","n":"Presunto sem capa de gordura","k":94,"m":[["fatia",15]]},{"i":"t323","n":"Apresuntado","k":129,"m":[["fatia",15]]},{"i":"t424","n":"Mortadela","k":269,"m":[["fatia",15]]},{"i":"t425","n":"Peru assado","k":163,"m":[["fatia",30]]},{"i":"o-peito-de-peru-frios","n":"Peito de peru (frios)","k":100,"m":[["fatia",15]],"o":1},{"i":"t277","n":"Atum em óleo (drenado)","k":166,"m":[["colher de sopa",20],["lata",120]]},{"i":"o-atum-em-agua-drenado","n":"Atum em água (drenado)","k":110,"m":[["colher de sopa",20],["lata",120]],"o":1},{"i":"t276","n":"Abadejo grelhado","k":130,"m":[["filé",120]]},{"i":"t301","n":"Merluza assada","k":122,"m":[["filé",120]]},{"i":"t308","n":"Pescada, filé frito","k":154,"m":[["filé",120]]},{"i":"o-tilapia-grelhada","n":"Tilápia grelhada","k":128,"m":[["filé",120]],"o":1},{"i":"t317","n":"Salmão grelhado sem pele","k":243,"m":[["posta",120]]},{"i":"t319","n":"Sardinha em óleo (conserva)","k":285,"m":[["unidade",25]]},{"i":"t284","n":"Camarão cozido","k":90,"m":[["colher de sopa",25]]},{"i":"t280","n":"Bacalhau refogado","k":140,"m":[["posta",100]]},{"i":"t561","n":"Feijão carioca cozido","k":76,"m":[["concha média",86],["colher de sopa",17]]},{"i":"t567","n":"Feijão preto cozido","k":77,"m":[["concha média",86],["colher de sopa",17]]},{"i":"t577","n":"Lentilha cozida","k":93,"m":[["concha média",86],["colher de sopa",20]]},{"i":"o-grao-de-bico-cozido","n":"Grão-de-bico cozido","k":164,"m":[["colher de sopa",22]],"o":1},{"i":"t560","n":"Ervilha em conserva","k":74,"m":[["colher de sopa",20]]},{"i":"t539","n":"Feijão tropeiro","k":152,"m":[["colher de sopa",25]]},{"i":"t584","n":"Tofu","k":64,"m":[["pedaço",50]]},{"i":"t582","n":"Bebida de soja","k":39,"m":[["copo",200]],"l":1},{"i":"t558","n":"Amendoim torrado","k":606,"m":[["colher de sopa",15]]},{"i":"o-pasta-de-amendoim","n":"Pasta de amendoim","k":590,"m":[["colher de sopa",15]],"o":1},{"i":"t587","n":"Amêndoa torrada","k":581,"m":[["unidade",1.2]]},{"i":"t588","n":"Castanha de caju","k":570,"m":[["unidade",2.5]]},{"i":"t589","n":"Castanha-do-pará","k":643,"m":[["unidade",4]]},{"i":"t597","n":"Nozes","k":620,"m":[["unidade",5]]},{"i":"t594","n":"Linhaça","k":495,"m":[["colher de sopa",10]]},{"i":"o-chia","n":"Chia","k":490,"m":[["colher de sopa",10]],"o":1},{"i":"t590","n":"Coco ralado (fresco)","k":406,"m":[["colher de sopa",10]]},{"i":"t579","n":"Paçoca","k":487,"m":[["unidade",20]]},{"i":"t260","n":"Azeite de oliva","k":884,"m":[["colher de sopa",8],["colher de sobremesa",5],["colher de chá",2]]},{"i":"t272","n":"Óleo de soja","k":884,"m":[["colher de sopa",8],["colher de chá",2]]},{"i":"t261","n":"Manteiga","k":726,"m":[["colher de chá",4],["colher de sopa",10]]},{"i":"t263","n":"Margarina","k":596,"m":[["colher de chá",4],["colher de sopa",10]]},{"i":"t524","n":"Maionese tradicional","k":302,"m":[["colher de sopa",12],["colher de sobremesa",7]]},{"i":"o-maionese-light","n":"Maionese light","k":250,"m":[["colher de sopa",12],["colher de sobremesa",7]],"o":1},{"i":"t521","n":"Azeitona verde","k":137,"m":[["unidade",4]]},{"i":"t491","n":"Achocolatado em pó","k":401,"m":[["colher de sopa",12]]},{"i":"o-achocolatado-sem-acucar-diet","n":"Achocolatado sem açúcar (diet)","k":330,"m":[["colher de sopa",10]],"o":1},{"i":"t494","n":"Açúcar refinado","k":387,"m":[["colher de chá",4],["colher de sopa",12]]},{"i":"t507","n":"Mel","k":309,"m":[["colher de sopa",20],["colher de chá",7]]},{"i":"t495","n":"Chocolate ao leite","k":540,"m":[["quadradinho",5],["barra pequena",25]]},{"i":"t498","n":"Chocolate meio amargo","k":475,"m":[["quadradinho",5],["barra pequena",25]]},{"i":"t501","n":"Doce de leite","k":306,"m":[["colher de sopa",20]]},{"i":"t198","n":"Goiabada","k":269,"m":[["fatia",40]]},{"i":"t176","n":"Bananada","k":280,"m":[["unidade",25]]},{"i":"o-gelatina-pronta","n":"Gelatina pronta","k":62,"m":[["pote",120]],"o":1},{"i":"o-sorvete-de-massa","n":"Sorvete de massa","k":200,"m":[["bola",60]],"o":1},{"i":"t386","n":"Coxinha de frango frita","k":283,"m":[["unidade",80]]},{"i":"t56","n":"Pastel de carne frito","k":388,"m":[["unidade",60]]},{"i":"t58","n":"Pastel de queijo frito","k":422,"m":[["unidade",60]]},{"i":"t442","n":"Quibe frito","k":254,"m":[["unidade",80]]},{"i":"t389","n":"Empada de frango assada","k":358,"m":[["unidade",50]]},{"i":"t556","n":"Yakisoba","k":113,"m":[["prato",300]]},{"i":"t471","n":"Café (sem açúcar)","k":9,"m":[["xícara",50],["xícara grande",150]],"l":1},{"i":"t480","n":"Refrigerante de cola","k":34,"m":[["lata",350],["copo",200]],"l":1},{"i":"t481","n":"Refrigerante de guaraná","k":39,"m":[["lata",350],["copo",200]],"l":1},{"i":"o-refrigerante-zero","n":"Refrigerante zero","k":0,"m":[["lata",350],["copo",200]],"l":1,"o":1},{"i":"t258","n":"Suco de uva (concentrado)","k":58,"m":[["copo",200]],"l":1},{"i":"t470","n":"Bebida isotônica","k":26,"m":[["garrafa",500]],"l":1},{"i":"t474","n":"Cerveja pilsen","k":41,"m":[["lata",350],["long neck",355]],"l":1},{"i":"o-vinho-tinto","n":"Vinho tinto","k":85,"m":[["taça",150]],"l":1,"o":1},{"i":"t472","n":"Cachaça","k":216,"m":[["dose",50]],"l":1}];
+const ALI_POR_ID = {}; ALIMENTOS.forEach(a => { ALI_POR_ID[a.i] = a; });
+function semAcento(t){ return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+function unBase(a){ return a && a.l ? 'ml' : 'g'; }
+function gramasDe(a, u){ if(!a || u === 'g' || u === 'ml') return 1; const m = a.m.find(x => x[0] === u); return m ? m[1] : 1; }
+/* entrada do dia: { n, q, u } + base: { f: id, k: kcal/100, gu: gramas da unidade } | criado/receita: { k: kcal por unidade } */
+function kcalEntrada(e){
+  const q = Number(e.q) || 0, k = Number(e.k) || 0;
+  if(q <= 0 || k <= 0) return 0;
+  return e.f ? q * (Number(e.gu) || 1) * k / 100 : q * k;
 }
+function kcalLista(a){ return (a || []).reduce((t, e) => t + kcalEntrada(e), 0); }
+function fmtK(v){ return Math.round(v) + ' kcal'; }
+
+/* plano da nutricionista: so consulta e calculo do limite */
 function kcalOp(op){
   if(typeof op.k === 'number') return op.k;
-  if(op.g && DIETA.kcal && typeof DIETA.kcal[op.g] === 'number') return DIETA.kcal[op.g] * (op.p || 1);
+  if(op.g && DIETA && DIETA.kcal && typeof DIETA.kcal[op.g] === 'number') return DIETA.kcal[op.g] * (op.p || 1);
   return null;
 }
 function fmtKcal(v){ return '~' + Math.round(v / 5) * 5 + ' kcal'; }
@@ -840,14 +862,144 @@ function opAtual(r, si){
   const sl = r.slots[si], oi = Math.min(t.o || 0, sl.ops.length - 1);
   return { t: t, oi: oi, op: sl.ops[oi] };
 }
+function chipGrupo(nome, por){
+  const c = el('span', 'gchip'), dot = el('span', 'gdot'); dot.style.background = GRUPO_COR[nome] || '#b4b9c9';
+  c.appendChild(dot); c.appendChild(document.createTextNode((por ? fmtPorcao(por) + ' · ' : '') + nome)); return c;
+}
+/* soma do plano (1a opcao de cada item), arredondada para 50 kcal */
+function kcalPlano(){
+  if(!DIETA) return null;
+  let t = 0, ok = false;
+  DIETA.refeicoes.forEach(r => r.slots.forEach(sl => { const kc = kcalOp(sl.ops[0]); if(kc != null){ t += kc; ok = true; } }));
+  return ok ? Math.round(t / 50) * 50 : null;
+}
+/* limite do dia: vem do plano da nutricionista (nao grava nada ao desenhar a tela) */
+function limiteDia(){ return kcalPlano(); }
+function kcalDoDia(d){ const x = getDia(d); return resumoDia(x.m, x.x, x.a).k; }
+
+function setLista(a){ gravarDia({ a: a }); }
+function atualizarEntrada(i, patch){
+  const l = getAl().map(e => Object.assign({}, e)); if(!l[i]) return;
+  Object.assign(l[i], patch); setLista(l);
+}
+let desfazer = null, desfazerTimer = null;
+function removerEntrada(i){
+  const l = getAl().slice(); if(!l[i]) return;
+  desfazer = { d: diaDieta, i: i, e: l[i] };
+  l.splice(i, 1); setLista(l);
+  clearTimeout(desfazerTimer); desfazerTimer = setTimeout(() => { desfazer = null; if(document.getElementById('screen-dieta').classList.contains('active')) renderDieta(); }, 8000);
+  renderDieta();
+}
+function desfazerRemocao(){
+  if(!desfazer) return;
+  const d = desfazer.d, x = getDia(d), l = x.a.slice(); l.splice(Math.min(desfazer.i, l.length), 0, desfazer.e);
+  gravarDia({ a: l }, d); desfazer = null; clearTimeout(desfazerTimer); renderDieta();
+}
+
 function renderDieta(){
+  navDia(document.getElementById('dietaNav'), diaDieta, d => { diaDieta = d; desfazer = null; renderDieta(); });
   const corpo = document.getElementById('dietaBody'); corpo.textContent = '';
-  document.getElementById('extrasBox').textContent = '';
-  navDia(document.getElementById('dietaNav'), diaDieta, d => { diaDieta = d; renderDieta(); });
-  const prog = document.getElementById('dietaProg');
+  const dia = getDia(), lista = dia.a, legado = Math.round(resumoDia(dia.m, [], []).k), ehHoje = diaDieta === hojeChave();
+  if(desfazer && desfazer.d === diaDieta){
+    const u = el('div', 'undo'); u.appendChild(el('span', null, 'Removido: ' + desfazer.e.n));
+    const b = el('button', 'mini-btn', 'Desfazer'); b.onclick = desfazerRemocao; u.appendChild(b); corpo.appendChild(u);
+  }
+  if(!lista.length && !legado){
+    corpo.appendChild(el('p', 'subtle vazio-dia', ehHoje ? 'Nada registrado hoje. Toque em "Adicionar alimento" a cada coisa que comer.' : 'Nada registrado neste dia.'));
+  } else {
+    const card = el('section', 'card flist');
+    lista.forEach((e, i) => card.appendChild(linhaAlimento(e, i)));
+    if(legado){
+      const r = el('div', 'fitem'), m = el('div', 'fmain');
+      m.appendChild(el('div', 'fnome', 'Itens do plano marcados'));
+      m.appendChild(el('div', 'src', 'registro da versão anterior do app'));
+      r.appendChild(m); r.appendChild(el('div', 'fk', fmtK(legado)));
+      const x = el('button', 'mini-btn', '✕'); x.setAttribute('aria-label', 'Remover itens do plano marcados');
+      x.onclick = () => { gravarDia({ m: {} }); renderDieta(); }; r.appendChild(x);
+      card.appendChild(r);
+    }
+    corpo.appendChild(card);
+  }
+  pintarMeta();
+  renderHistorico();
+}
+function linhaAlimento(e, i){
+  const row = el('div', 'fitem col'), topo = el('div', 'ftopo'), a = e.f ? ALI_POR_ID[e.f] : null;
+  topo.appendChild(el('div', 'fnome', e.n));
+  const ctl = el('div', 'fctl');
+  const q = el('input', 'num-in fq'); q.type = 'text'; q.setAttribute('inputmode', 'decimal'); q.autocomplete = 'off'; q.maxLength = 7;
+  q.value = Number(e.q) > 0 ? numBR(e.q) : ''; q.placeholder = '0'; q.setAttribute('aria-label', 'Quantidade de ' + e.n);
+  const kEl = el('div', 'fk', fmtK(kcalEntrada(e)));
+  q.addEventListener('input', () => {
+    const v = lerNumero(q.value, 0, 10000);
+    atualizarEntrada(i, { q: v == null ? 0 : v });
+    kEl.textContent = fmtK(kcalEntrada(getAl()[i] || {})); pintarMeta();
+  });
+  q.addEventListener('keydown', ev => { if(ev.key === 'Enter') q.blur(); });
+  q.addEventListener('blur', () => renderHistorico());
+  ctl.appendChild(q);
+  if(a){
+    const s = document.createElement('select'); s.className = 'fsel'; s.setAttribute('aria-label', 'Unidade de ' + e.n);
+    const add = (val, txt) => { const o = document.createElement('option'); o.value = val; o.textContent = txt; s.appendChild(o); };
+    a.m.forEach(m => add(m[0], m[0] + ' (' + numBR(m[1]) + ' ' + unBase(a) + ')'));
+    add(unBase(a), a.l ? 'ml' : 'gramas (g)');
+    s.value = e.u;
+    s.addEventListener('change', () => {
+      /* troca a unidade mantendo a mesma quantidade em gramas */
+      const cur = getAl()[i]; if(!cur) return;
+      const g = (Number(cur.q) || 0) * (Number(cur.gu) || 1), gu = gramasDe(a, s.value);
+      const nq = g > 0 ? (gu === 1 ? Math.round(g) : Math.round(g / gu * 10) / 10) : 0;
+      atualizarEntrada(i, { u: s.value, gu: gu, q: nq });
+      q.value = nq > 0 ? numBR(nq) : '';
+      kEl.textContent = fmtK(kcalEntrada(getAl()[i])); pintarMeta(); renderHistorico();
+    });
+    ctl.appendChild(s);
+  } else {
+    ctl.appendChild(el('span', 'fun', e.u || 'porção'));
+  }
+  topo.appendChild(kEl); row.appendChild(topo);
+  const x = el('button', 'mini-btn', '✕'); x.setAttribute('aria-label', 'Remover ' + e.n);
+  x.onclick = () => removerEntrada(i); ctl.appendChild(x);
+  row.appendChild(ctl);
+  return row;
+}
+function pintarMeta(){
+  const box = document.getElementById('dietaMeta'); box.textContent = '';
+  const tot = Math.round(kcalDoDia(diaDieta)), lim = limiteDia(), passou = lim && tot > lim;
+  const h = el('h3'); h.appendChild(document.createTextNode(diaDieta === hojeChave() ? 'Calorias de hoje' : 'Calorias do dia'));
+  h.appendChild(el('span', passou ? 'ruim' : null, tot + (lim ? ' / ' + lim : '') + ' kcal'));
+  box.appendChild(h);
+  if(lim){
+    const bar = el('div', 'agua meta-bar'), fi = document.createElement('i');
+    fi.style.width = Math.min(100, Math.round(tot * 100 / lim)) + '%'; fi.style.background = passou ? '#ff5d6c' : '#46d97b';
+    bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(lim)); bar.setAttribute('aria-valuenow', String(tot));
+    bar.setAttribute('aria-label', 'Calorias do dia em relação ao limite');
+    bar.appendChild(fi); box.appendChild(bar);
+    box.appendChild(el('p', passou ? 'hint ruim' : 'hint', passou ? 'Passou ' + (tot - lim) + ' kcal do limite.' : 'Faltam ' + (lim - tot) + ' kcal para o limite.'));
+    box.appendChild(el('p', 'hint', 'Limite: estimativa do plano da nutricionista (aba Nutri).'));
+  } else {
+    box.appendChild(el('p', 'hint', 'Sem limite ainda: importe o plano na aba Nutri para calcular o limite do dia.'));
+  }
+}
+function renderHistorico(){
+  const box = document.getElementById('dietaHist'); box.textContent = '';
+  const dias = PB.get().dias || {}, h = PB.get().comiHist || {}, lim = limiteDia();
+  const chaves = Array.from(new Set(Object.keys(dias).concat(Object.keys(h)))).sort().reverse().filter(d => kcalDiaHist(d) > 0).slice(0, 7);
+  if(!chaves.length) return;
+  box.appendChild(el('div', 'sec', 'Últimos dias'));
+  chaves.forEach(d => {
+    const k = Math.round(kcalDiaHist(d)), p = d.split('-'), linha = el('div', 'hist');
+    linha.appendChild(el('span', null, p[2] + '/' + p[1] + (d === hojeChave() ? ' (hoje)' : '')));
+    linha.appendChild(el('span', 'q' + (lim && k > lim ? ' ruim' : ''), k + ' kcal' + (lim ? (k > lim ? ' ✕' : ' ✓') : '')));
+    box.appendChild(linha);
+  });
+}
+function kcalDiaHist(d){ return (PB.get().dias || {})[d] ? kcalDoDia(d) : (((PB.get().comiHist || {})[d] || {}).k || 0); }
+
+/* ============ NUTRICIONISTA (plano original, so consulta) ============ */
+function renderNutri(){
+  const c = document.getElementById('nutriBody'); c.textContent = '';
   if(!DIETA){
-    prog.style.display = 'none';
-    document.getElementById('dietaBadge').textContent = '—'; 
     const v = el('div', 'empty');
     if(dietaCarregando){ v.appendChild(el('h3', null, 'Carregando…')); v.appendChild(el('p', null, 'Buscando o seu plano na conta.')); }
     else {
@@ -855,123 +1007,95 @@ function renderDieta(){
       v.appendChild(el('p', null, 'Importe o arquivo do plano alimentar (.json). Ele fica guardado só na sua conta, nunca no código do app.'));
       const b = el('button', 'btn btn-primary', 'Importar plano'); b.onclick = abrirImport; v.appendChild(b);
     }
-    corpo.appendChild(v); return;
+    c.appendChild(v); return;
   }
-  
-  document.getElementById('dietaBadge').textContent = DIETA.refeicoes.length + ' refeições';
-  prog.style.display = '';
-  const comi = getComi(), ag = diaDieta === hojeChave() ? indiceAgora() : -1;
-  document.getElementById('progLbl').textContent = diaDieta === hojeChave() ? 'Hoje' : 'Neste dia';
-  let total = 0, feitos = 0, kdia = 0, kfeito = 0;
-  DIETA.refeicoes.forEach((r, ri) => {
-    let nFeitos = 0, kmeal = 0;
-    const card = el('section', 'meal' + (ri === ag ? ' now' : ''));
-    const head = el('div', 'meal-head');
+  const tot = kcalPlano();
+  const resumo = el('section', 'card'), h = el('h3'); h.appendChild(document.createTextNode('Total do plano'));
+  h.appendChild(el('span', null, tot ? '~' + tot + ' kcal/dia' : '—')); resumo.appendChild(h);
+  resumo.appendChild(el('p', 'hint', 'Soma da 1ª opção de cada item, pela porção de cada grupo. É o limite usado na aba Dieta.'));
+  c.appendChild(resumo);
+  DIETA.refeicoes.forEach(r => {
+    const card = el('section', 'meal'), head = el('div', 'meal-head');
     head.appendChild(el('span', 'meal-time', r.hora)); head.appendChild(el('span', 'meal-name', r.nome));
-    const cnt = el('span', 'meal-cnt'); head.appendChild(cnt);
-    if(ri === ag) head.appendChild(el('span', 'badge', minutos(r.hora) <= (new Date().getHours() * 60 + new Date().getMinutes()) ? 'Agora' : 'Próxima'));
-    card.appendChild(head);
-    r.slots.forEach((sl, si) => {
-      const chave = r.id + ':' + si, a = opAtual(r, si), feito = !!comi[chave];
-      total++; if(feito){ feitos++; nFeitos++; }
-      const linha = el('div', 'item');
-      const chk = el('button', 'chk' + (feito ? ' on' : ''), feito ? '✓' : '');
-      chk.setAttribute('role', 'checkbox'); chk.setAttribute('aria-checked', feito ? 'true' : 'false');
-      chk.setAttribute('aria-label', 'Comi: ' + (a.t.a || a.op.t));
-      chk.onclick = () => { setComi(chave, feito ? 0 : 1); renderDieta(); };
-      linha.appendChild(chk);
-      const main = el('div', 'item-main');
-      main.appendChild(el('div', 'item-txt' + (feito ? ' done' : '') + (a.t.a ? ' swapped' : ''), a.t.a ? a.t.a + ' — ' + a.t.q : a.op.t));
+    let km = 0; r.slots.forEach(sl => { const k = kcalOp(sl.ops[0]); if(k != null) km += k; });
+    head.appendChild(el('span', 'meal-cnt', km ? fmtKcal(km) : '')); card.appendChild(head);
+    r.slots.forEach(sl => sl.ops.forEach((o, oi) => {
+      const linha = el('div', 'item' + (oi ? ' alt' : '')), main = el('div', 'item-main');
+      if(oi) main.appendChild(el('span', 'ou', 'ou '));
+      main.appendChild(el('span', 'item-txt', o.t));
       const meta = el('div', 'item-meta');
-      if(a.op.g) meta.appendChild(chipGrupo(a.op.g, a.op.p));
-      const qn = feito ? (Number(comi[chave]) || 1) : 1;
-      const kc = kcalOp(a.op); if(kc != null){ kmeal += kc; if(feito) kfeito += kc * qn; meta.appendChild(el('span', 'kc', fmtKcal(kc * qn))); }
-      if(a.t.a) meta.appendChild(el('span', 'ou', 'trocado'));
-      if(sl.ops.length > 1) meta.appendChild(el('span', 'ou', 'opção ' + (a.oi + 1) + ' de ' + sl.ops.length));
+      if(o.g) meta.appendChild(chipGrupo(o.g, o.p));
+      const k = kcalOp(o); if(k != null) meta.appendChild(el('span', 'kc', fmtKcal(k)));
       if(meta.childNodes.length) main.appendChild(meta);
-      if(feito){
-        const st = el('div', 'step');
-        const mn = el('button', 'mini-btn', '−'); mn.setAttribute('aria-label', 'Diminuir quantidade');
-        mn.onclick = () => { setComi(chave, qn - 1); renderDieta(); };
-        const mx = el('button', 'mini-btn', '+'); mx.setAttribute('aria-label', 'Aumentar quantidade');
-        mx.onclick = () => { setComi(chave, qn + 1); renderDieta(); };
-        st.appendChild(mn); st.appendChild(el('b', null, qn + '×')); st.appendChild(mx);
-        main.appendChild(st);
-      }
-      linha.appendChild(main);
-      if(sl.ops.length > 1 || (a.op.g && DIETA.grupos.some(g => g.nome === a.op.g))){
-        const b = el('button', 'mini-btn', '⇄ Opções'); b.setAttribute('aria-label', 'Opções para: ' + a.op.t);
-        b.onclick = () => abrirSheet(ri, si); linha.appendChild(b);
-      }
-      card.appendChild(linha);
-    });
-    cnt.textContent = nFeitos + '/' + r.slots.length + (kmeal ? ' · ' + fmtKcal(kmeal) : '');
-    kdia += kmeal;
-    corpo.appendChild(card);
+      linha.appendChild(main); card.appendChild(linha);
+    }));
+    c.appendChild(card);
   });
-  renderExtras();
-  renderHistorico();
-  document.getElementById('progTxt').textContent = feitos + ' de ' + total + ' itens' + (kdia ? ' · ' + fmtKcal(kfeito) + ' de ' + fmtKcal(kdia) : '');
-  document.getElementById('progBar').style.width = (total ? Math.round(feitos * 100 / total) : 0) + '%';
+  const det = (titulo, fill) => { const d = document.createElement('details'); d.className = 'nbox'; const s = document.createElement('summary'); s.textContent = titulo; d.appendChild(s); fill(d); c.appendChild(d); };
+  if(DIETA.grupos.length) det('Lista de substituições', d => DIETA.grupos.forEach(g => {
+    d.appendChild(el('div', 'grupo', g.nome + (DIETA.kcal[g.nome] != null ? ' · 1 porção ' + fmtKcal(DIETA.kcal[g.nome]) : '')));
+    g.itens.forEach(i => { const l = el('div', 'hist'); l.appendChild(el('span', null, i.a)); l.appendChild(el('span', 'q', i.q)); d.appendChild(l); });
+  }));
+  if(DIETA.orientacoes.length) det('Orientações', d => DIETA.orientacoes.forEach(t => d.appendChild(el('div', 'tip', t))));
+  if(DIETA.evitar.length) det('Evitar', d => DIETA.evitar.forEach(t => { const l = el('div', 'avoid'); l.appendChild(el('span', 'x', '✕')); l.appendChild(el('span', null, t)); d.appendChild(l); }));
+  const tr = el('button', 'link-btn', 'Trocar o arquivo do plano'); tr.onclick = abrirImport; c.appendChild(tr);
 }
 
-function renderHistorico(){
-  const box = document.getElementById('dietaHist'); box.textContent = '';
-  const h = PB.get().comiHist || {}, dias = Object.keys(h).sort().reverse().slice(0, 7);
-  if(!dias.length) return;
-  box.appendChild(el('div', 'sec', 'Últimos dias'));
-  dias.forEach(d => {
-    const v = h[d], p = d.split('-'), linha = el('div', 'hist');
-    linha.appendChild(el('span', null, p[2] + '/' + p[1] + (d === hojeChave() ? ' (hoje)' : '')));
-    linha.appendChild(el('span', 'q', v.n + ' de ' + v.t + ' itens' + (v.k ? ' · ' + fmtKcal(v.k) : '')));
-    box.appendChild(linha);
-  });
+/* ============ ADICIONAR ALIMENTO (lista em ordem alfabetica + busca) ============ */
+function catalogo(){
+  const itens = ALIMENTOS.map(a => ({ a: a, n: a.n }));
+  (DIETA && DIETA.receitas ? DIETA.receitas : []).filter(r => r.k != null).forEach(r => itens.push({ n: r.titulo, k: r.k, u: r.ku || 'porção', tag: 'receita' }));
+  (PB.get().extrasCat || []).forEach(x => itens.push({ n: x.n, k: Number(x.k) || 0, u: x.u || 'porção', tag: 'criado por você' }));
+  const vistos = new Set();
+  return itens.filter(x => { const c = semAcento(x.n) + '|' + (x.a ? 'a' : x.tag); if(vistos.has(c)) return false; vistos.add(c); return true; })
+    .sort((x, y) => x.n.localeCompare(y.n, 'pt-BR', { sensitivity: 'base' }));
 }
-/* folha de opcoes: alternativas do plano (OU) + equivalentes do grupo */
-function abrirSheet(ri, si){
-  sheetCtx = { ri: ri, si: si };
-  document.getElementById('sheetBusca').value = '';
-  renderSheet('');
-  document.getElementById('sheetBg').classList.add('open'); document.getElementById('sheet').classList.add('open');
+let catCache = null;
+function abrirX(){
+  catCache = catalogo();
+  document.getElementById('xBusca').value = ''; document.getElementById('xNome').value = ''; document.getElementById('xKcal').value = '';
+  renderX('');
+  document.getElementById('xBg').classList.add('open'); document.getElementById('xsheet').classList.add('open');
+  document.getElementById('xLista').scrollTop = 0;
 }
-function renderSheet(filtro){
-  if(!sheetCtx) return;
-  const r = DIETA.refeicoes[sheetCtx.ri], si = sheetCtx.si, sl = r.slots[si], chave = r.id + ':' + si;
-  const a = opAtual(r, si), lista = document.getElementById('sheetLista'); lista.textContent = '';
-  document.getElementById('sheetTitulo').textContent = a.op.t;
-  const g = a.op.g ? DIETA.grupos.find(x => x.nome === a.op.g) : null;
-  document.getElementById('sheetSub').textContent = g ? 'Vale ' + fmtPorcao(a.op.p) + ' do grupo ' + a.op.g + '.' : '';
-  document.getElementById('sheetBusca').style.display = g ? '' : 'none';
-  if(sl.ops.length > 1){
-    lista.appendChild(el('div', 'sec', 'Opções do plano'));
-    sl.ops.forEach((o, i) => {
-      const b = el('button', 'srow' + (i === a.oi ? ' sel' : '')); b.appendChild(el('span', null, o.t));
-      if(i === a.oi) b.appendChild(el('span', 'q', 'atual'));
-      b.onclick = () => { setTroca(chave, i ? { o: i } : null); renderDieta(); renderSheet(document.getElementById('sheetBusca').value); };
-      lista.appendChild(b);
-    });
-  }
-  if(!g) return;
-  lista.appendChild(el('div', 'sec', 'Trocar por equivalente'));
-  if(a.t.a){
-    const b = el('button', 'srow orig', '↺ Voltar ao original');
-    b.onclick = () => { setTroca(chave, a.oi ? { o: a.oi } : null); fecharSheet(); renderDieta(); };
-    lista.appendChild(b);
-  }
-  const f = filtro.trim().toLowerCase(), itens = g.itens.filter(i => !f || i.a.toLowerCase().includes(f));
-  if(!itens.length) lista.appendChild(el('p', 'subtle', 'Nenhum alimento encontrado.'));
-  itens.forEach(i => {
-    const qtd = escalar(i.q, a.op.p), b = el('button', 'srow');
-    b.appendChild(el('span', null, i.a)); b.appendChild(el('span', 'q', qtd));
-    b.onclick = () => { setTroca(chave, { o: a.oi, a: i.a, q: qtd }); fecharSheet(); renderDieta(); };
+function fecharX(){ document.getElementById('xBg').classList.remove('open'); document.getElementById('xsheet').classList.remove('open'); }
+function renderX(filtro){
+  const lista = document.getElementById('xLista'); lista.textContent = '';
+  const termos = semAcento(filtro).split(/\s+/).filter(Boolean);
+  const achados = (catCache || catalogo()).filter(x => { const n = semAcento(x.n); return termos.every(t => n.includes(t)); });
+  achados.forEach(x => {
+    const b = el('button', 'srow'), esq = el('span');
+    esq.appendChild(document.createTextNode(x.n));
+    if(x.tag) esq.appendChild(el('span', 'src', ' · ' + x.tag));
+    else if(x.a.o) esq.appendChild(el('span', 'src', ' · valor médio de rótulo'));
+    b.appendChild(esq);
+    b.appendChild(el('span', 'q', x.a ? x.a.k + ' kcal/100 ' + unBase(x.a) : Math.round(x.k) + ' kcal/' + x.u));
+    b.onclick = () => adicionarAlimento(x);
     lista.appendChild(b);
   });
+  if(!achados.length) lista.appendChild(el('p', 'subtle', 'Nada encontrado. Crie o item no campo abaixo.'));
 }
-function fecharSheet(){
-  document.getElementById('sheetBg').classList.remove('open'); document.getElementById('sheet').classList.remove('open'); sheetCtx = null;
+function adicionarAlimento(x){
+  let e;
+  if(x.a){ const a = x.a, u = a.m.length ? a.m[0][0] : unBase(a); e = { n: a.n, f: a.i, k: a.k, u: u, gu: gramasDe(a, u), q: a.m.length ? 1 : 100 }; }
+  else e = { n: x.n, k: x.k, u: x.u, q: 1 };
+  const l = getAl().concat([e]); setLista(l);
+  fecharX(); renderDieta();
+  const ins = document.querySelectorAll('#dietaBody .fq'), alvo = ins[l.length - 1];
+  if(alvo){ alvo.scrollIntoView({ block: 'center' }); alvo.focus(); alvo.select(); }
 }
-document.getElementById('sheetBusca').addEventListener('input', e => { if(sheetCtx) renderSheet(e.target.value); });
-document.addEventListener('keydown', e => { if(e.key === 'Escape' && sheetCtx) fecharSheet(); });
+document.getElementById('xBusca').addEventListener('input', e => renderX(e.target.value));
+document.getElementById('xAdd').onclick = () => {
+  const nome = document.getElementById('xNome').value.trim().slice(0, 40);
+  const kv = lerNumero(document.getElementById('xKcal').value, 0, 3000);
+  if(!nome){ document.getElementById('xNome').focus(); return; }
+  if(kv == null){ document.getElementById('xKcal').focus(); return; }
+  const k = Math.round(kv);
+  const cat = (PB.get().extrasCat || []).filter(x => x.n !== nome).concat([{ n: nome, k: k }]).slice(-40);
+  PB.salvar({ extrasCat: cat });
+  adicionarAlimento({ n: nome, k: k, u: 'porção' });
+};
+document.addEventListener('keydown', e => { if(e.key === 'Escape') fecharX(); });
 document.getElementById('dietaFile').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = ''; await importarDieta(f);
 });
@@ -984,7 +1108,7 @@ function renderReceitas(){
   document.getElementById('recBadge').textContent = rec.length ? rec.length + ' receitas' : '—';
   if(!rec.length){
     const v = el('div', 'empty'); v.appendChild(el('h3', null, 'Sem receitas ainda'));
-    v.appendChild(el('p', null, DIETA ? 'O plano carregado não tem receitas. Atualize o plano pela aba Dieta.' : 'Importe o plano pela aba Dieta para trazer as receitas junto.'));
+    v.appendChild(el('p', null, DIETA ? 'O plano carregado não tem receitas. Atualize o plano pela aba Nutri.' : 'Importe o plano pela aba Nutri para trazer as receitas junto.'));
     corpo.appendChild(v); return;
   }
   const busca = el('input', 'search'); busca.type = 'search'; busca.placeholder = 'Buscar receita ou ingrediente'; busca.value = recBusca;
@@ -1083,77 +1207,6 @@ function aplicarBase(it, bruto){
 
 
 
-/* ============ FORA DO PLANO ============ */
-const EXTRAS_PADRAO = [
-  { n:'Café puro (xícara)', k:2 }, { n:'Café com açúcar (xícara)', k:25 }, { n:'Refrigerante zero (lata)', k:0 },
-  { n:'Pão francês', k:150 }, { n:'Barra de proteína', k:200 }, { n:'Barra de cereal', k:90 },
-  { n:'Colher de doce de leite', k:60 }, { n:'Fatia de torta/bolo', k:350, f:1 }, { n:'Cerveja (lata 350 ml)', k:150, f:1 },
-  { n:'Fatia de pizza', k:280, f:1 }, { n:'Pedaço de chocolate', k:50, f:1 }, { n:'Salgado (coxinha/pastel)', k:300, f:1 }
-];
-/* Lista de atalhos: o que voce criou (mais recente primeiro) + receitas do plano + padroes */
-function catExtras(){
-  const vistos = new Set(), saida = [];
-  const rec = (DIETA && DIETA.receitas ? DIETA.receitas : []).filter(r => r.k != null).map(r => ({ n: r.titulo + ' (1 ' + (r.ku || 'porção') + ')', k: r.k, r: 1 }));
-  (PB.get().extrasCat || []).slice().reverse().concat(rec, EXTRAS_PADRAO).forEach(x => { if(!vistos.has(x.n)){ vistos.add(x.n); saida.push(x); } });
-  return saida;
-}
-function renderExtras(){
-  const box = document.getElementById('extrasBox'); box.textContent = '';
-  const lista = getExtras(), ke = kcalExtras(lista);
-  const card = el('section', 'meal');
-  const head = el('div', 'meal-head');
-  head.appendChild(el('span', 'meal-name', 'Fora do plano'));
-  head.appendChild(el('span', 'meal-cnt', ke ? fmtKcal(ke) : ''));
-  card.appendChild(head);
-  lista.forEach(x => {
-    const linha = el('div', 'item'), main = el('div', 'item-main');
-    main.appendChild(el('div', 'item-txt', x.n));
-    const meta = el('div', 'item-meta');
-    meta.appendChild(el('span', 'kc', fmtKcal(x.k * x.q)));
-    if(x.f) meta.appendChild(el('span', 'ou', 'furo'));
-    main.appendChild(meta); linha.appendChild(main);
-    const st = el('div', 'step');
-    const mn = el('button', 'mini-btn', x.q > 1 ? '−' : '✕'); mn.setAttribute('aria-label', 'Diminuir ' + x.n);
-    mn.onclick = () => { setExtra(x.n, x.k, x.f, -1); renderDieta(); };
-    const mx = el('button', 'mini-btn', '+'); mx.setAttribute('aria-label', 'Aumentar ' + x.n);
-    mx.onclick = () => { setExtra(x.n, x.k, x.f, 1); renderDieta(); };
-    st.appendChild(mn); st.appendChild(el('b', null, x.q + '×')); st.appendChild(mx);
-    linha.appendChild(st); card.appendChild(linha);
-  });
-  if(!lista.length) card.appendChild(el('p', 'subtle', 'Café, barra de proteína, pão, um furo na dieta… registre aqui o que não está no plano.'));
-  const b = el('button', 'btn btn-primary', '+ Adicionar'); b.style.marginTop = '10px'; b.onclick = abrirX;
-  card.appendChild(b); box.appendChild(card);
-}
-function abrirX(){
-  document.getElementById('xBusca').value = ''; document.getElementById('xNome').value = ''; document.getElementById('xKcal').value = '';
-  renderX('');
-  document.getElementById('xBg').classList.add('open'); document.getElementById('xsheet').classList.add('open');
-}
-function fecharX(){ document.getElementById('xBg').classList.remove('open'); document.getElementById('xsheet').classList.remove('open'); }
-function renderX(filtro){
-  const lista = document.getElementById('xLista'); lista.textContent = '';
-  const f = filtro.trim().toLowerCase(), hoje = getExtras();
-  catExtras().filter(x => !f || x.n.toLowerCase().includes(f)).forEach(x => {
-    const b = el('button', 'srow'); b.appendChild(el('span', null, x.n + (x.f ? ' · furo' : '') + (x.r ? ' · receita' : '')));
-    const ja = hoje.find(h => h.n === x.n);
-    b.appendChild(el('span', 'q', (ja ? ja.q + '× · ' : '') + fmtKcal(x.k)));
-    b.onclick = () => { setExtra(x.n, x.k, x.f, 1); renderDieta(); renderX(document.getElementById('xBusca').value); };
-    lista.appendChild(b);
-  });
-  if(!lista.childNodes.length) lista.appendChild(el('p', 'subtle', 'Nada encontrado. Use o campo abaixo para criar.'));
-}
-document.getElementById('xBusca').addEventListener('input', e => renderX(e.target.value));
-document.getElementById('xAdd').onclick = () => {
-  const nome = document.getElementById('xNome').value.trim().slice(0, 40);
-  const k = Math.round(parseFloat(document.getElementById('xKcal').value.replace(',', '.')));
-  if(!nome || !(k >= 0) || k > 3000){ document.getElementById('xNome').focus(); return; }
-  const cat = (PB.get().extrasCat || []).filter(x => x.n !== nome).concat([{ n: nome, k: k }]).slice(-30);
-  PB.salvar({ extrasCat: cat });
-  setExtra(nome, k, 0, 1);
-  document.getElementById('xNome').value = ''; document.getElementById('xKcal').value = '';
-  renderDieta(); renderX(document.getElementById('xBusca').value);
-};
-document.addEventListener('keydown', e => { if(e.key === 'Escape') fecharX(); });
 
 /* ============ ROTINA ============ */
 const ALTURA = 1.83, META_AGUA = 2000, MAX_AGUA = 4000, MAX_ATIVAS = 2000, PESO_MIN = 80, PESO_MAX = 120;
@@ -1189,10 +1242,10 @@ function setRot(patch, d){
 }
 function ingeridoDia(d){
   const x = (PB.get().dias || {})[d];
-  if(x) return resumoDia(x.m || {}, x.x || []).k || 0;
+  if(x) return kcalDoDia(d) || 0;
   const v = (PB.get().comiHist || {})[d]; return v && v.k ? v.k : 0;
 }
-function repousoAtual(){ const r = Number(PB.get().repouso); return r >= 0 && r <= 5000 ? r : 2200; }
+function repousoAtual(){ const r = Number(PB.get().repouso); return r >= 0 && r <= 5000 ? r : 1897; }
 /* gasto total do dia = ativas (Apple Watch) + repouso. Sem ativas informadas, o dia fica sem saldo. */
 function gastoDia(d){
   const v = (PB.get().rotina || {})[d]; if(!v || v.q == null) return null;
@@ -1225,14 +1278,23 @@ function cardSlider(o){
   inp.addEventListener('input', () => mostrar(parseFloat(inp.value)));
   inp.addEventListener('change', () => { o.salvar(parseFloat(inp.value)); });
   if(o.fino){
-    const row = el('div', 'row2');
+    const row = el('div', 'row2 fino');
     const m1 = el('button', 'mini-btn', '− ' + o.fino.rot), m2 = el('button', 'mini-btn', '+ ' + o.fino.rot);
     m1.setAttribute('aria-label', 'Diminuir ' + o.fino.rot); m2.setAttribute('aria-label', 'Aumentar ' + o.fino.rot);
     const passo = d => { const base = o.valor != null ? o.valor : o.inicio; o.salvar(Math.max(o.min, Math.min(o.max, Math.round((base + d) * 100) / 100))); };
     m1.onclick = () => passo(-o.fino.v); m2.onclick = () => passo(o.fino.v);
     c.appendChild(inp);
     const esc = el('div', 'rng-esc'); esc.appendChild(el('span', null, o.escMin)); esc.appendChild(el('span', null, o.escMax)); c.appendChild(esc);
-    row.appendChild(m1); row.appendChild(m2); c.appendChild(row);
+    row.appendChild(m1);
+    if(o.digitar){
+      const w = el('div', 'dig'), di = el('input', 'num-in');
+      di.type = 'text'; di.setAttribute('inputmode', 'decimal'); di.autocomplete = 'off'; di.maxLength = 6; di.setAttribute('aria-label', o.digitar.aria);
+      di.value = o.valor != null ? numBR(o.valor) : ''; di.placeholder = numBR(o.inicio);
+      di.addEventListener('keydown', ev => { if(ev.key === 'Enter') di.blur(); });
+      di.addEventListener('change', () => { const v = lerNumero(di.value, o.digitar.min, o.digitar.max); if(v != null) o.salvar(v); else di.value = o.valor != null ? numBR(o.valor) : ''; });
+      w.appendChild(di); w.appendChild(el('span', null, o.digitar.un)); row.appendChild(w);
+    }
+    row.appendChild(m2); c.appendChild(row);
   } else {
     c.appendChild(inp);
     const esc = el('div', 'rng-esc'); esc.appendChild(el('span', null, o.escMin)); esc.appendChild(el('span', null, o.escMax)); c.appendChild(esc);
@@ -1266,7 +1328,7 @@ function renderRotina(){
   const cp = cardSlider({
     titulo: 'Peso', graf: 'peso', aria: 'Peso em quilos', min: PESO_MIN, max: PESO_MAX, step: 0.1, valor: r.p != null ? r.p : null, inicio: ant ? Math.max(PESO_MIN, Math.min(PESO_MAX, ant.p)) : 100,
     fmt: x => numBR(x) + ' kg' + (verdePeso(x) ? ' ✓' : ''), cor: x => verdePeso(x) ? '#46d97b' : '#ff5d6c', neutroSemValor: true,
-    escMin: PESO_MIN + ' kg', escMax: PESO_MAX + ' kg', fino: { v: 0.1, rot: '0,1' },
+    escMin: PESO_MIN + ' kg', escMax: PESO_MAX + ' kg', fino: { v: 0.1, rot: '0,1' }, digitar: { min: 30, max: 250, aria: 'Digitar o peso em quilos', un: 'kg' },
     salvar: x => { setRot({ p: Math.round(x * 10) / 10 }); rerender(); }
   });
   if(r.p != null) cp.insertBefore(el('p', 'hint', 'IMC: ' + numBR(imc(r.p))), cp.querySelector('.graf'));
@@ -1281,15 +1343,27 @@ function renderRotina(){
   });
   box.appendChild(ca);
 
-  /* Calorias ativas */
-  const cq = cardSlider({
-    titulo: 'Calorias ativas', aria: 'Calorias ativas queimadas', min: 0, max: MAX_ATIVAS, step: 10, valor: r.q != null ? r.q : null, inicio: 0,
-    fmt: x => Math.round(x) + ' kcal' + (x >= 400 ? ' ✓' : ''), cor: x => x >= 400 ? '#46d97b' : '#ff5d6c', escMin: '0', escMax: MAX_ATIVAS + ' kcal',
-    salvar: x => { setRot({ q: Math.round(x), r: repousoAtual() }); rerender(); }
+  /* Calorias ativas: digitadas (Apple Watch) + basal editavel */
+  const cq = el('section', 'card'), hq = el('h3'); hq.appendChild(document.createTextNode('Calorias ativas'));
+  const okQ = r.q != null && r.q >= 400;
+  hq.appendChild(el('span', r.q != null && !okQ ? 'ruim' : null, r.q != null ? Math.round(r.q) + ' kcal' + (okQ ? ' ✓' : '') : '—')); cq.appendChild(hq);
+  const rq = el('div', 'rep-row'); const lq = el('label', null, 'Do Apple Watch (kcal)'); lq.setAttribute('for', 'atvInput');
+  const iq = el('input', 'num-in' + (r.q != null ? (okQ ? ' ok' : ' ruim') : '')); iq.id = 'atvInput'; iq.type = 'text'; iq.setAttribute('inputmode', 'numeric'); iq.autocomplete = 'off'; iq.maxLength = 4; iq.placeholder = '0';
+  iq.value = r.q != null ? Math.round(r.q) : '';
+  iq.addEventListener('keydown', ev => { if(ev.key === 'Enter') iq.blur(); });
+  iq.addEventListener('change', () => {
+    if(!iq.value.trim()){ setRot({ q: null, r: null }); rerender(); return; }
+    const v = lerNumero(iq.value, 0, 5000); if(v != null) setRot({ q: Math.round(v), r: repousoAtual() }); rerender();
   });
-  const rp = el('div', 'rep-row'); const lb = el('label', null, 'Gasto em repouso por dia (kcal)'); lb.setAttribute('for', 'repInput');
-  const ir = el('input', 'num-in'); ir.id = 'repInput'; ir.type = 'text'; ir.setAttribute('inputmode', 'numeric'); ir.maxLength = 4; ir.value = repousoAtual();
-  ir.addEventListener('change', () => { const v = lerNumero(ir.value, 0, 5000); if(v != null) PB.salvar({ repouso: Math.round(v) }); rerender(); });
+  rq.appendChild(lq); rq.appendChild(iq); cq.appendChild(rq);
+  const rp = el('div', 'rep-row'); const lb = el('label', null, 'Taxa metabólica basal (kcal/dia)'); lb.setAttribute('for', 'repInput');
+  const ir = el('input', 'num-in'); ir.id = 'repInput'; ir.type = 'text'; ir.setAttribute('inputmode', 'numeric'); ir.autocomplete = 'off'; ir.maxLength = 4; ir.value = repousoAtual();
+  ir.addEventListener('keydown', ev => { if(ev.key === 'Enter') ir.blur(); });
+  ir.addEventListener('change', () => {
+    const v = lerNumero(ir.value, 500, 5000);
+    if(v != null){ PB.salvar({ repouso: Math.round(v) }); if(r.q != null) setRot({ r: Math.round(v) }); }
+    rerender();
+  });
   rp.appendChild(lb); rp.appendChild(ir); cq.appendChild(rp);
   box.appendChild(cq);
 

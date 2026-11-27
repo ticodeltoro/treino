@@ -1,6 +1,6 @@
 // Service Worker - treino
-// Gerado pela skill PUBLICAR. Versao: 3
-const CACHE = 'treino-v3';
+// Gerado pela skill PUBLICAR. Versao: 4
+const CACHE = 'treino-v4';
 const PRECACHE = [
   "./",
   "./index.html",
