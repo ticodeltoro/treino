@@ -242,6 +242,8 @@ details.nbox summary::after{content:'›';margin-left:auto;font-size:22px;color:
 details.nbox[open] summary::after{transform:rotate(90deg);}
 details.nbox[open]{padding-bottom:10px;}
 .tab{font-size:10px;letter-spacing:.4px;}
+.num-in.falta{border-color:var(--pink);box-shadow:0 0 0 1px var(--pink);}
+.boasvindas{border-color:var(--pink);}
 </style>
 </head>
 <body>
@@ -408,7 +410,9 @@ const PB = (function () {
     extras: { dia: '', lista: [] }, // fora do plano, do dia: [{ n, k, q, f }]
     extrasCat: [],                // atalhos criados por voce: [{ n, k, f }]
     dias: {},                     // { 'AAAA-MM-DD': { m: {itemId: qtd}, x: [], a: [{ n, q, u, f, k, gu }] } } o que comeu em cada dia
-    repouso: 1897,                // taxa metabolica basal, kcal/dia (voce ajusta)
+    repouso: null,                // taxa metabolica basal, kcal/dia (cada usuario informa)
+    altura: null,                 // metros, para o IMC (cada usuario informa)
+    limiteManual: null,           // meta de kcal/dia quando o usuario nao tem plano da nutricionista
     basalV: 0,                    // 1 = ja migrou o basal inicial (2200 -> 1897)
     zeradoEm: 0, zeradoDesde: '', // historico zerado: estados mais antigos que zeradoEm sao descartados ao sincronizar
     rotina: {},                   // { 'AAAA-MM-DD': { p: peso kg, a: agua ml, au: [ultimos acrescimos], q: kcal queimadas } }
@@ -438,7 +442,7 @@ const PB = (function () {
   }
   /* "zerar tudo": um estado salvo antes de zeradoEm (ex.: outro aparelho offline) volta vazio, e nada anterior a zeradoDesde e mantido */
   function aplicarZerado(e, Z, desde) {
-    if ((e.ts || 0) < Z) e = Object.assign(clonar(VAZIO), { repouso: e.repouso, basalV: e.basalV, ts: e.ts || 0 });
+    if ((e.ts || 0) < Z) e = Object.assign(clonar(VAZIO), { repouso: e.repouso, altura: e.altura, limiteManual: e.limiteManual, basalV: e.basalV, ts: e.ts || 0 });
     else e = clonar(e);
     e.zeradoEm = Z; e.zeradoDesde = desde || '';
     ['dias', 'comiHist', 'rotina'].forEach(k => { const o = Object.assign({}, e[k] || {}); Object.keys(o).forEach(d => { if (desde && d < desde) delete o[d]; }); e[k] = o; });
@@ -474,7 +478,7 @@ const PB = (function () {
   carregarLocal();
   /* apaga todo o historico (dieta, rotina, treinos, cargas, itens criados); mantem o basal. desde = 1o dia valido (AAAA-MM-DD) */
   function zerar(desde) {
-    estado = Object.assign(clonar(VAZIO), { repouso: estado.repouso, basalV: estado.basalV, zeradoEm: Date.now(), zeradoDesde: desde || '' });
+    estado = Object.assign(clonar(VAZIO), { repouso: estado.repouso, altura: estado.altura, limiteManual: estado.limiteManual, basalV: estado.basalV, zeradoEm: Date.now(), zeradoDesde: desde || '' });
     salvar();
   }
   return {
@@ -747,9 +751,9 @@ function migrarDias(){
   if(mudou) Object.assign(patch, { dias: dias, comi: { dia: '', m: {} }, extras: { dia: '', lista: [] } });
   if(!e.basalV && e.ts){   /* so com dados: num aparelho novo, espera a nuvem */
     patch.basalV = 1;
-    if(Number(e.repouso) === 2200) patch.repouso = 1897;
+    if(Number(e.repouso) === 2200) patch.repouso = null;   /* 2200 era so um valor inicial: o usuario informa o seu */
     const rot = Object.assign({}, e.rotina || {});
-    Object.keys(rot).forEach(d => { if(rot[d] && Number(rot[d].r) === 2200) rot[d] = Object.assign({}, rot[d], { r: 1897 }); });
+    Object.keys(rot).forEach(d => { if(rot[d] && Number(rot[d].r) === 2200){ rot[d] = Object.assign({}, rot[d]); delete rot[d].r; } });
     patch.rotina = rot;
   }
   if(Object.keys(patch).length) PB.salvar(patch);
@@ -894,7 +898,7 @@ function kcalPlano(){
   return ok ? Math.round(t / 50) * 50 : null;
 }
 /* limite do dia: vem do plano da nutricionista (nao grava nada ao desenhar a tela) */
-function limiteDia(){ return kcalPlano(); }
+function limiteDia(){ const p = kcalPlano(); if(p) return p; const m = Number(PB.get().limiteManual); return m >= 500 && m <= 6000 ? m : null; }
 function kcalDoDia(d){ const x = getDia(d); return resumoDia(x.m, x.x, x.a).k; }
 
 function setLista(a){ gravarDia({ a: a }); }
@@ -996,9 +1000,17 @@ function pintarMeta(){
     bar.setAttribute('aria-label', 'Calorias do dia em relação ao limite');
     bar.appendChild(fi); box.appendChild(bar);
     box.appendChild(el('p', passou ? 'hint ruim' : 'hint', passou ? 'Passou ' + (tot - lim) + ' kcal do limite.' : 'Faltam ' + (lim - tot) + ' kcal para o limite.'));
-    box.appendChild(el('p', 'hint', 'Limite: estimativa do plano da nutricionista (aba Nutri).'));
+    if(kcalPlano()) box.appendChild(el('p', 'hint', 'Limite: estimativa do plano da nutricionista (aba Nutri).'));
   } else {
-    box.appendChild(el('p', 'hint', 'Sem limite ainda: importe o plano na aba Nutri para calcular o limite do dia.'));
+    box.appendChild(el('p', 'hint', 'Defina sua meta diária, ou importe o plano da nutricionista na aba Nutri.'));
+  }
+  if(!kcalPlano()){
+    const rw = el('div', 'rep-row'), lb = el('label', null, 'Meta diária (kcal)'); lb.setAttribute('for', 'metaInput');
+    const mi = el('input', 'num-in' + (lim ? '' : ' falta')); mi.id = 'metaInput'; mi.type = 'text'; mi.setAttribute('inputmode', 'numeric'); mi.autocomplete = 'off'; mi.maxLength = 4; mi.placeholder = '1800';
+    mi.value = lim || '';
+    mi.addEventListener('keydown', ev => { if(ev.key === 'Enter') mi.blur(); });
+    mi.addEventListener('change', () => { const v = lerNumero(mi.value, 500, 6000); if(v != null) PB.salvar({ limiteManual: Math.round(v) }); else if(!mi.value.trim()) PB.salvar({ limiteManual: null }); renderDieta(); });
+    rw.appendChild(lb); rw.appendChild(mi); box.appendChild(rw);
   }
 }
 function renderHistorico(){
@@ -1229,7 +1241,7 @@ function aplicarBase(it, bruto){
 
 
 /* ============ ROTINA ============ */
-const ALTURA = 1.83, META_AGUA = 2000, MAX_AGUA = 4000, MAX_ATIVAS = 2000, PESO_MIN = 80, PESO_MAX = 120;
+const META_AGUA = 2000, MAX_AGUA = 4000;
 const DSEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 function dataDe(d){ const p = d.split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12); }
 function chaveDe(dt){ return dt.getFullYear() + '-' + pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate()); }
@@ -1265,11 +1277,13 @@ function ingeridoDia(d){
   if(x) return kcalDoDia(d) || 0;
   const v = (PB.get().comiHist || {})[d]; return v && v.k ? v.k : 0;
 }
-function repousoAtual(){ const r = Number(PB.get().repouso); return r >= 0 && r <= 5000 ? r : 1897; }
+function repousoAtual(){ const v = PB.get().repouso; if(v == null || v === '') return null; const r = Number(v); return r >= 500 && r <= 5000 ? r : null; }
+function alturaAtual(){ const a = Number(PB.get().altura); return a >= 1 && a <= 2.5 ? a : null; }
 /* gasto total do dia = ativas (Apple Watch) + repouso. Sem ativas informadas, o dia fica sem saldo. */
 function gastoDia(d){
   const v = (PB.get().rotina || {})[d]; if(!v || v.q == null) return null;
-  return Number(v.q) + (v.r != null ? Number(v.r) : repousoAtual());
+  const rep = v.r != null ? Number(v.r) : repousoAtual(); if(rep == null) return null;
+  return Number(v.q) + rep;
 }
 function lerNumero(txt, min, max){ const v = parseFloat(String(txt).replace(',', '.')); return (isFinite(v) && v >= min && v <= max) ? v : null; }
 function fmtL(ml){ return (Math.round(ml / 100) / 10).toString().replace('.', ',') + ' L'; }
@@ -1277,7 +1291,7 @@ function ultimoPeso(antesDe){
   const r = PB.get().rotina || {}, ds = Object.keys(r).sort().filter(d => r[d].p != null && (!antesDe || d < antesDe));
   return ds.length ? { d: ds[ds.length - 1], p: r[ds[ds.length - 1]].p } : null;
 }
-function imc(p){ return p / (ALTURA * ALTURA); }
+function imc(p){ const a = alturaAtual(); return a ? p / (a * a) : null; }
 function classeIMC(v){ return v < 18.5 ? 'abaixo do peso' : v < 25 ? 'faixa normal' : v < 30 ? 'sobrepeso' : 'obesidade'; }
 function saldoTxt(ing, gasto){
   const s = Math.round(ing - gasto);
@@ -1329,29 +1343,45 @@ function renderRotina(){
   const rerender = () => renderRotina();
 
   /* Calorias ingeridas: barra contra o basal (verde ate o basal, vermelha acima) */
-  const rep = repousoAtual(), estourou = ing > rep;
+  const rep = repousoAtual(), estourou = rep != null && ing > rep;
+  if(repousoAtual() == null || alturaAtual() == null){
+    const w = el('section', 'card boasvindas'); w.appendChild(el('h3', null, 'Primeiro acesso'));
+    w.appendChild(el('p', 'hint', 'Preencha sua altura (no card Peso) e sua taxa metabólica basal (em Calorias ativas). São usadas no IMC e no balanço de calorias.'));
+    box.appendChild(w);
+  }
   const c1 = el('section', 'card'), h1 = el('h3'); h1.appendChild(document.createTextNode('Calorias ingeridas'));
-  const d1 = el('div', 'hd-r'); d1.appendChild(el('span', null, (ing ? '~' + Math.round(ing / 5) * 5 : '0') + ' kcal ' + (estourou ? '✕' : '✓')));
+  const d1 = el('div', 'hd-r'); d1.appendChild(el('span', null, (ing ? '~' + Math.round(ing / 5) * 5 : '0') + ' kcal' + (rep == null ? '' : estourou ? ' ✕' : ' ✓')));
   d1.appendChild(btnGraf('kcal', 'calorias')); h1.appendChild(d1); c1.appendChild(h1);
   const ib = el('div', 'agua'), fi = document.createElement('i');
-  fi.style.width = Math.min(100, rep ? Math.round(ing * 100 / rep) : 0) + '%'; fi.style.background = estourou ? '#ff5d6c' : '#46d97b'; ib.appendChild(fi); c1.appendChild(ib);
+  fi.style.width = Math.min(100, rep ? Math.round(ing * 100 / rep) : (ing ? 100 : 0)) + '%'; fi.style.background = rep == null ? 'var(--sunset)' : estourou ? '#ff5d6c' : '#46d97b'; ib.appendChild(fi); c1.appendChild(ib);
+  if(rep == null) c1.appendChild(el('p', 'hint', 'Informe seu basal em Calorias ativas para a barra ficar verde ou vermelha.'));
   if(grafAberto === 'kcal') blocoAberto(c1, 'kcal');
   box.appendChild(c1);
 
   /* Peso + IMC */
   const ant = ultimoPeso(d);
+  /* faixa da barra: 20 kg para cada lado do peso de referencia de cada usuario */
+  const centro = r.p != null ? r.p : (ant ? ant.p : 70), pMin = Math.max(30, Math.floor(centro - 20)), pMax = Math.min(250, Math.ceil(centro + 20));
   const verdePeso = x => {
     const ontem = ((PB.get().rotina || {})[somaDias(d, -1)] || {}).p;
     if(ontem != null && Math.round((ontem - x) * 10) >= 1) return true;          // perdeu 100 g ou mais vs. dia anterior
-    const iv = imc(x); return iv >= 18.5 && iv < 25;                              // ou IMC saudavel (OMS)
+    const iv = imc(x); return iv != null && iv >= 18.5 && iv < 25;                 // ou IMC saudavel (OMS)
   };
   const cp = cardSlider({
-    titulo: 'Peso', graf: 'peso', aria: 'Peso em quilos', min: PESO_MIN, max: PESO_MAX, step: 0.1, valor: r.p != null ? r.p : null, inicio: ant ? Math.max(PESO_MIN, Math.min(PESO_MAX, ant.p)) : 100,
+    titulo: 'Peso', graf: 'peso', aria: 'Peso em quilos', min: pMin, max: pMax, step: 0.1, valor: r.p != null ? r.p : null, inicio: ant ? ant.p : centro,
     fmt: x => numBR(x) + ' kg' + (verdePeso(x) ? ' ✓' : ''), cor: x => verdePeso(x) ? '#46d97b' : '#ff5d6c', neutroSemValor: true,
-    escMin: PESO_MIN + ' kg', escMax: PESO_MAX + ' kg', fino: { v: 0.1, rot: '0,1' }, digitar: { min: 30, max: 250, aria: 'Digitar o peso em quilos', un: 'kg' },
+    escMin: pMin + ' kg', escMax: pMax + ' kg', fino: { v: 0.1, rot: '0,1' }, digitar: { min: 30, max: 250, aria: 'Digitar o peso em quilos', un: 'kg' },
     salvar: x => { setRot({ p: Math.round(x * 10) / 10 }); rerender(); }
   });
-  if(r.p != null) cp.insertBefore(el('p', 'hint', 'IMC: ' + numBR(imc(r.p))), cp.querySelector('.graf'));
+  if(r.p != null && imc(r.p) != null) cp.insertBefore(el('p', 'hint', 'IMC: ' + numBR(imc(r.p)) + ' (' + classeIMC(imc(r.p)) + ')'), cp.querySelector('.graf'));
+  /* altura de cada usuario (para o IMC) */
+  const ra = el('div', 'rep-row'), la = el('label', null, 'Sua altura (cm)'); la.setAttribute('for', 'altInput');
+  const ia = el('input', 'num-in' + (alturaAtual() == null ? ' falta' : '')); ia.id = 'altInput'; ia.type = 'text'; ia.setAttribute('inputmode', 'decimal'); ia.autocomplete = 'off'; ia.maxLength = 5; ia.placeholder = '175';
+  ia.value = alturaAtual() != null ? Math.round(alturaAtual() * 100) : '';
+  ia.addEventListener('keydown', ev => { if(ev.key === 'Enter') ia.blur(); });
+  ia.addEventListener('change', () => { let v = lerNumero(ia.value, 1, 250); if(v != null && v < 3) v = v * 100; if(v != null && v >= 100) PB.salvar({ altura: Math.round(v) / 100 }); rerender(); });
+  ra.appendChild(la); ra.appendChild(ia);
+  const gp = cp.querySelector('.graf'); if(gp) cp.insertBefore(ra, gp); else cp.appendChild(ra);
   box.appendChild(cp);
 
   /* Agua */
@@ -1377,7 +1407,7 @@ function renderRotina(){
   });
   rq.appendChild(lq); rq.appendChild(iq); cq.appendChild(rq);
   const rp = el('div', 'rep-row'); const lb = el('label', null, 'Taxa metabólica basal (kcal/dia)'); lb.setAttribute('for', 'repInput');
-  const ir = el('input', 'num-in'); ir.id = 'repInput'; ir.type = 'text'; ir.setAttribute('inputmode', 'numeric'); ir.autocomplete = 'off'; ir.maxLength = 4; ir.value = repousoAtual();
+  const ir = el('input', 'num-in'); ir.id = 'repInput'; ir.type = 'text'; ir.setAttribute('inputmode', 'numeric'); ir.autocomplete = 'off'; ir.maxLength = 4; ir.placeholder = '1800'; ir.value = repousoAtual() != null ? repousoAtual() : ''; if(repousoAtual() == null) ir.classList.add('falta');
   ir.addEventListener('keydown', ev => { if(ev.key === 'Enter') ir.blur(); });
   ir.addEventListener('change', () => {
     const v = lerNumero(ir.value, 500, 5000);
@@ -1443,10 +1473,10 @@ function grafPeso(cg, dias, rot){
   const ps = dias.map(d => rot[d] && rot[d].p != null ? rot[d].p : null), pv = ps.filter(x => x != null);
   if(pv.length){
     const mn = Math.floor(Math.min.apply(null, pv) - 1), mx = Math.ceil(Math.max.apply(null, pv) + 1);
-    const refs = [{ y: 25 * ALTURA * ALTURA, t: 'IMC 25', cor: '#2de2e6' }, { y: 30 * ALTURA * ALTURA, t: 'IMC 30', cor: '#ff9f43' }];
+    const A = alturaAtual(), refs = A ? [{ y: 25 * A * A, t: 'IMC 25', cor: '#2de2e6' }, { y: 30 * A * A, t: 'IMC 30', cor: '#ff9f43' }] : [];
     const dif = pv.length > 1 ? Math.round((pv[pv.length - 1] - pv[0]) * 10) / 10 : null;
     blocoGrafico(cg, 'Peso (kg)', svgGrafico({ dias: dias, min: mn, max: mx, series: [{ vals: ps, cor: '#ff4fa3' }], refs: refs, fy: v => String(v), aria: 'Gráfico do peso nos últimos ' + dias.length + ' dias' }),
-      'Linhas tracejadas: IMC 25 (' + numBR(25 * ALTURA * ALTURA) + ' kg) e IMC 30 (' + numBR(30 * ALTURA * ALTURA) + ' kg).',
+      A ? 'Linhas tracejadas: IMC 25 (' + numBR(25 * A * A) + ' kg) e IMC 30 (' + numBR(30 * A * A) + ' kg).' : 'Informe sua altura para ver as linhas de IMC.',
       dif != null ? 'Variação no período: ' + (dif > 0 ? '+' : '') + numBR(dif) + ' kg.' : null);
   } else blocoGrafico(cg, 'Peso (kg)', el('p', 'hint', 'Sem pesos no período. Registre acima.'));
 }
