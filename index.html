@@ -410,6 +410,7 @@ const PB = (function () {
     dias: {},                     // { 'AAAA-MM-DD': { m: {itemId: qtd}, x: [], a: [{ n, q, u, f, k, gu }] } } o que comeu em cada dia
     repouso: 1897,                // taxa metabolica basal, kcal/dia (voce ajusta)
     basalV: 0,                    // 1 = ja migrou o basal inicial (2200 -> 1897)
+    zeradoEm: 0, zeradoDesde: '', // historico zerado: estados mais antigos que zeradoEm sao descartados ao sincronizar
     rotina: {},                   // { 'AAAA-MM-DD': { p: peso kg, a: agua ml, au: [ultimos acrescimos], q: kcal queimadas } }
     ts: 0,
   };
@@ -435,8 +436,22 @@ const PB = (function () {
       pendente = setTimeout(() => { nuvem.enviar(clonar(estado)).catch(() => {}); }, 1200);
     }
   }
+  /* "zerar tudo": um estado salvo antes de zeradoEm (ex.: outro aparelho offline) volta vazio, e nada anterior a zeradoDesde e mantido */
+  function aplicarZerado(e, Z, desde) {
+    if ((e.ts || 0) < Z) e = Object.assign(clonar(VAZIO), { repouso: e.repouso, basalV: e.basalV, ts: e.ts || 0 });
+    else e = clonar(e);
+    e.zeradoEm = Z; e.zeradoDesde = desde || '';
+    ['dias', 'comiHist', 'rotina'].forEach(k => { const o = Object.assign({}, e[k] || {}); Object.keys(o).forEach(d => { if (desde && d < desde) delete o[d]; }); e[k] = o; });
+    e.historico = (e.historico || []).filter(h => new Date(h.em).getTime() >= Z);
+    return e;
+  }
   function unir(local, remoto) {
     if (!valido(remoto)) return local;
+    const zl = Number(local.zeradoEm) || 0, zr = Number(remoto.zeradoEm) || 0, Z = Math.max(zl, zr);
+    if (Z) {
+      const desde = zl >= zr ? local.zeradoDesde : remoto.zeradoDesde;
+      local = aplicarZerado(local, Z, desde); remoto = aplicarZerado(remoto, Z, desde);
+    }
     const base = (remoto.ts || 0) > (local.ts || 0) ? clonar(remoto) : clonar(local);
     const vistos = new Set();
     base.historico = [...(local.historico || []), ...(remoto.historico || [])]
@@ -457,8 +472,13 @@ const PB = (function () {
     return api.buscar().then((remoto) => { estado = unir(estado, remoto); gravarLocal(); salvar(); return estado; }).catch(() => estado);
   }
   carregarLocal();
+  /* apaga todo o historico (dieta, rotina, treinos, cargas, itens criados); mantem o basal. desde = 1o dia valido (AAAA-MM-DD) */
+  function zerar(desde) {
+    estado = Object.assign(clonar(VAZIO), { repouso: estado.repouso, basalV: estado.basalV, zeradoEm: Date.now(), zeradoDesde: desde || '' });
+    salvar();
+  }
   return {
-    get: () => estado, salvar, conectarNuvem,
+    get: () => estado, salvar, conectarNuvem, zerar,
     registrarConclusao(splitId) {
       estado.historico.push({ number: splitId, splitId, em: new Date().toISOString() });
       salvar({ atual: null, completed: [], exIdx: 0, fase: null });
